@@ -91,11 +91,14 @@ end
 local function priceUnit(self,id)
  local p=self:Price(id);return p and p.unit,p
 end
+local function costUnit(self,id)
+ local p=self:CostPrice(id);return p and p.unit,p
+end
 
 local function craftEconomics(self,recipe)
  local cost,unknown=0,false
  for _,r in ipairs(recipe.reagents or {}) do
-  local unit=r.id and priceUnit(self,r.id)
+  local unit=r.id and costUnit(self,r.id)
   if unit then cost=cost+unit*r.qty else unknown=true end
  end
  local recover=0
@@ -208,7 +211,7 @@ function N:LevelingPlan(cid,pid,target,mode)
  end
  plan.materials=self:Allocate(need,stock)
  for _,row in ipairs(plan.materials) do
-  local unit=priceUnit(self,row.id);row.unit=unit;row.price=self:Price(row.id)
+  local unit,price=costUnit(self,row.id);row.unit=unit;row.price=price
   row.owned=row.need-row.missing
   if unit then
    row.cash=row.missing*unit;plan.cash=plan.cash+row.cash;plan.economic=plan.economic+row.need*unit

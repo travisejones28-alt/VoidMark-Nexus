@@ -59,6 +59,16 @@ function N:Price(id)
  if cache and type(cache.manual)=='table' then return record(cache.manual.unit,cache.manual.at,'Manual') end
  return nil
 end
+-- Price to BUY a crafting material: the vendor price when a vendor sells it
+-- for less than the auction price (or the AH has none).
+function N:CostPrice(id)
+ local p=self:Price(id)
+ local v=type(self.db.vendorPrices)=='table' and self.db.vendorPrices[id]
+ if self:Finite(v,0,1e8) and (not p or not p.unit or v<p.unit) then
+  return {unit=v,at=self:Now(),source='Vendor',stale=false,vendor=true}
+ end
+ return p
+end
 -- Plain description of where a price came from and how far to trust it.
 -- Market confidence is 0-100; under 40 means few or unstable observations.
 function N:PriceLabel(p)

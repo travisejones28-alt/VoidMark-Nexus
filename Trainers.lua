@@ -56,6 +56,17 @@ function N:ScanTrainer()
  list[key]=entry;self.dirty=true;self:RecipeSourcesChanged()
 end
 
+-- Vendor reagents (vials, thread, flux...): remember what a vendor charges per
+-- item, so crafting cost uses it instead of an AH price. Unlimited stock only.
+function N:RecordVendorPrice(id,price,stack,available)
+ local v=self.db.vendorPrices
+ if type(v)~='table' or not id or not self:Finite(price,1,1e8) then return end
+ if available~=nil and available~=-1 then return end
+ stack=self:Finite(stack,1,1000) and stack or 1
+ if v[id]==nil and count(v)>=2000 then return end
+ local unit=price/stack
+ if v[id]~=unit then v[id]=unit; self.priceStamp=(self.priceStamp or 0)+1; self.dirty=true end
+end
 function N:ScanMerchant()
  if type(GetMerchantNumItems)~='function' then return end
  local key,name,map,x,y=npcKey(self);if not key then return end
@@ -67,6 +78,7 @@ function N:ScanMerchant()
   local link=self:Call(GetMerchantItemLink,i)
   local id=self:ItemID(link)
   local recipe=self:RecipeNameFromItem(itemName)
+  self:RecordVendorPrice(id,price,stack,available)
   if id and recipe then
    if not root[id] and count(root)>=MAX_RECIPE_ITEMS then return end
    local item=type(root[id])=='table' and root[id] or {vendors={}}

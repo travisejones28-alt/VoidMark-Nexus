@@ -24,6 +24,10 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
+## What changed in 0.15.1
+
+- **Profit: vendor materials at vendor price.** Profit already took the 5% AH cut off the sale; materials a vendor sells (vials, etc.) were priced at their AH price. Nexus now remembers what a vendor charges (unlimited stock only) when you open it and uses the cheaper of vendor or AH. Hover a recipe: those show "(vendor)".
+
 ## What changed in 0.15.0
 
 - **Profit in the game's profession window.** Each recipe row shows its profit on the right (green for profit, red for loss), and the selected recipe shows a small box under its reagents: cost to craft, what it sells for after the AH cut, and net profit with the margin. Same numbers as Nexus > Professions > Profit, using VoidMark Market prices. Recipes without a price show nothing. Turn it off in Nexus settings: "Show profit in the game's profession window".

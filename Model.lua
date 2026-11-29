@@ -55,7 +55,7 @@ function N:Evaluate(recipe,qty,targetID,used)
  if not target or not self:SameRealm(target.realm,self.character.realm) or target.faction~=self.character.faction then out.unknown=true end
  if recipe.incomplete or not recipe.reagents then out.unknown=true end
  for _,r in ipairs(out.rows) do
-  local p=self:Price(r.id); r.price=p; local cost=p and p.unit
+  local p=self:CostPrice(r.id); r.price=p; local cost=p and p.unit
   if cost then
    out.buyAll=out.buyAll+r.need*cost; out.buyMissing=out.buyMissing+r.missing*cost; out.owned=out.owned+(r.need-r.missing)*cost
    out.stale=out.stale or p.stale

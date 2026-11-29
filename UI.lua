@@ -628,7 +628,7 @@ function N:RenderProfessions(u)
    rows[#rows+1]=colorRow({text=r.name..(r.learned and '' or '  (not learned)')..'   '..(profit and ((profit>=0 and '+' or '')..self:Money(profit)) or 'price unknown'),
     icon=r.icon,item=r.output,tip=function(tt)
      tt:AddLine(' ')
-     for _,g in ipairs(e.rows) do tt:AddLine(g.need..' x '..self:ItemName(g.id)..(g.missing>0 and ('  (missing '..g.missing..')') or '  (have)'),g.missing>0 and 1 or .6,g.missing>0 and .5 or .9,.4) end
+     for _,g in ipairs(e.rows) do tt:AddLine(g.need..' x '..self:ItemName(g.id)..(g.price and g.price.vendor and '  (vendor)' or '')..(g.missing>0 and ('  (missing '..g.missing..')') or '  (have)'),g.missing>0 and 1 or .6,g.missing>0 and .5 or .9,.4) end
      tt:AddLine('Materials: '..self:Money(e.cost),1,.82,0)
      if e.sale then tt:AddLine('Sells for: '..self:Money(e.sale.unit)..' each',1,.82,0) end
      if profit then tt:AddLine('Profit: '..self:Money(profit),profit>=0 and .3 or 1,profit>=0 and .9 or .35,.3) end
