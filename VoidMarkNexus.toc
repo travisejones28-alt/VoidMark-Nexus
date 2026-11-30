@@ -2,6 +2,7 @@
 ## Title: VoidMark Nexus
 ## Notes: Professions, offline alts, planning, profitability and gathering navigation.
 ## Author: VoidMark
+## X-License: All Rights Reserved (c) 2026 Travis Jones
 ## Version: 0.15.1-beta
 ## SavedVariables: VoidMarkNexusDB
 ## OptionalDeps: VoidMarkMarket, Auctionator, DisenchantBuddy, ShortestPathForever, OpenMap

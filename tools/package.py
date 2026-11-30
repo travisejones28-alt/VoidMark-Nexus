@@ -6,7 +6,7 @@ import zipfile
 root = Path(__file__).resolve().parents[1]
 source = root
 runtime_dirs = {"Data", "Media", "Licenses"}
-runtime_files = {"VoidMarkNexus.toc", "Bindings.xml", "LICENSE", "README.md"}
+runtime_files = {"VoidMarkNexus.toc", "Bindings.xml", "LICENSE.txt", "AI-NOTICE.md", "README.md"}
 archive = root / "dist" / "VoidMarkNexus.zip"
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--check", action="store_true")
