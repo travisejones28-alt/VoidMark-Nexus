@@ -29,6 +29,10 @@ test('0.15.2 Profit box: own frame on any profession window, Cost and Profit aft
  -- No sale price, then a missing reagent price.
  t[5764]=nil; N:UpdateNativeDetail(); eq(f.profit.text,'Profit after AH: |cffaaaaaano Market price|r')
  t[2604]=nil; N:UpdateNativeDetail(); assert(f.cost.text:find('no price for',1,true),f.cost.text)
+ -- Makes no item (Mana Well): cost still shows.
+ rows[3]={'Mana Well','easy'}; sel=3; t[2604]=50
+ N:UpdateNativeDetail(); assert(f.shown,'no-item shown'); eq(f.profit.text,'Profit after AH: |cffaaaaaamakes no item to sell|r'); assert(f.cost.text:find('Cost:',1,true))
+ sel=2
  -- Header selected: hidden. Window closed: hidden.
  sel=1; N:UpdateNativeDetail(); assert(not f.shown,'header hides')
  sel=2; N:UpdateNativeDetail(); assert(f.shown)

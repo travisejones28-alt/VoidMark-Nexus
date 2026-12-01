@@ -106,8 +106,8 @@ function N:SelectedCraft(index)
  local name,kind
  if craft then name,_,kind=self:Call(GetCraftInfo,index) else name,kind=self:Call(GetTradeSkillInfo,index) end
  if not self:Text(name) or kind=='header' then return nil end
+ -- Recipes that make no item (Mana Well, enchants) still show their cost.
  local output=self:ItemID(self:Call(craft and GetCraftItemLink or GetTradeSkillItemLink,index))
- if not output then return nil end
  local count=self:Call(craft and GetCraftNumMade or GetTradeSkillNumMade,index)
  local r={name=name,output=output,count=tonumber(count) or 1,reagents={}}
  local n=self:Call(craft and GetCraftNumReagents or GetTradeSkillNumReagents,index) or 0
@@ -130,8 +130,9 @@ function N:CraftProfit(r)
  end
  if r.incomplete then out.missing[#out.missing+1]='a reagent' end
  if #out.missing>0 then out.cost=nil end
- local sale=self:Price(r.output)
- if sale and sale.unit then
+ local sale=r.output and self:Price(r.output)
+ if not r.output then out.noItem=true
+ elseif sale and sale.unit then
   out.sale=sale.unit*(r.count or 1); out.net=out.sale*(1-(self.db.settings.cut or .05))
   if out.cost then out.profit=out.net-out.cost end
  else out.noSale=true end
@@ -198,6 +199,7 @@ function N:UpdateNativeDetail(index)
  if e.cost then f.cost:SetText('Cost: |cffffffff'..short(e.cost):sub(2)..'|r')
  else f.cost:SetText('Cost: |cffaaaaaano price for '..tostring(e.missing[1])..'|r') end
  if e.profit then f.profit:SetText('Profit after AH: '..color(e.profit)..short(e.profit)..'|r')
+ elseif e.noItem then f.profit:SetText('Profit after AH: |cffaaaaaamakes no item to sell|r')
  elseif e.noSale then f.profit:SetText('Profit after AH: |cffaaaaaano Market price|r')
  else f.profit:SetText('Profit after AH: |cffaaaaaa?|r') end
  f:Show()
