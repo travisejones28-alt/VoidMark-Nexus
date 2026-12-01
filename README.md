@@ -31,6 +31,10 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
+## What changed in 0.15.8
+
+- Removed Nexus's Cost / Profit text from the game's profession window (and the profit on each recipe row). Auctionator already shows To Craft and Profit there. Nexus > Professions > Profit is unchanged.
+
 ## What changed in 0.15.7
 
 - Fix: the profit text could vanish when the search for the reagent row hit a frame the game blocks addons from touching. Every frame touch is guarded now, the text always draws on top, and `/vmn debug` shows whether the reagent row was found.
