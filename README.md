@@ -31,6 +31,13 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
+## What changed in 0.15.11
+
+- Guide fixes from a full check against the recipe catalog: the alchemy 270-300 step named a recipe that does not exist ("Major Discolored Healing Potion"); it is now Elixir of Greater Defense to 295, then Major Mana Potion.
+- Steps no longer suggest recipes before you can learn them (Bracer - Minor Deflect at 20, Blue Suede Hat at 265, Swarmtender's Cord/Footpads at 285 - tailoring 285-300 is now three steps).
+- Short names fixed so the guide can find your recipe ("Enchant Bracer - ...", full Swarmtender's names, Whirring Bronze Gizmo step).
+- "Not learned yet" now says where to get recipes no trainer teaches (vendor, quest or drop), e.g. Minor Mana Oil from Kithas in Orgrimmar.
+
 ## What changed in 0.15.10
 
 - Guides: a recipe you haven't learned now lists the trainers who teach it (your faction), from the Forever recipe catalog. The old notes "Only the Artisan trainer teaches this" (Nightscape Pants, Black Mageweave Shoulders) were wrong and are gone: every trainer of that profession teaches them.

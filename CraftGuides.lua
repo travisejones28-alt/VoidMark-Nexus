@@ -33,7 +33,8 @@ N.CRAFT_GUIDES={
    {'226-240','Greater Mana Potion x20'},
    {'240-260','Draught of Detect Undead x23'},
    {'260-270','Superior Mana Potion x10','Recipe from Algernon, Undercity (Trade Quarter).'},
-   {'270-300','Major Discolored Healing Potion x31','Taught after a short questline from Apothecary Renferrel, The Sepulcher (Silverpine Forest).'}},
+   {'270-295','Elixir of Greater Defense x28','Recipe from Kor\'geld, Orgrimmar (Valley of Spirits).'},
+   {'295-300','Major Mana Potion x6','Recipe from Magnus Frostwake, Western Plaguelands, or a Scholomance drop.'}},
   shop={
    {'Empty Vial','Alchemy or Trade Supply vendor next to any trainer (Undercity: Algernon).'},
    {'Leaded and Crystal Vial','Alchemy Supply vendors. Crystal Vial also Mishta, Silithus.'},
@@ -62,7 +63,7 @@ N.CRAFT_GUIDES={
    {'195-205','Nightscape Headband x12','Learn Artisan at 200 from Hahrana Ironhide, Camp Mojache (Feralas).'},
    {'205-235','Nightscape Pants x36'},
    {'235-265','Wicked Leather Gauntlets x36 (or Blue Suede Shoes x36)','Gauntlets pattern: Werg Thickblade, Tirisfal Glades.'},
-   {'265-300','Runic Leather Headband x53 (or Blue Suede Hat x15 from 285)','Headband pattern: Jase Farlane, Light\'s Hope Chapel (Eastern Plaguelands).'}},
+   {'265-300','Runic Leather Headband x53','Or Blue Suede Hat from 280. Headband pattern: Jase Farlane, Light\'s Hope Chapel (Eastern Plaguelands).'}},
   shop={
    {'Salt, Coarse Thread','Abigail Shiel, Brill (Tirisfal Glades).'},
    {'Threads, dyes, salt','Leatherworking Supply vendor next to each trainer.'},
@@ -98,15 +99,15 @@ N.CRAFT_GUIDES={
   steps={
    {'1-2','Runed Copper Rod x1'},
    {'2-20','Enchant Bracer - Inferior Stamina x18'},
-   {'20-70','Enchant Chest - Inferior Stamina x50 (or Bracer - Minor Deflect)','Learn Journeyman at 50.'},
+   {'20-70','Enchant Chest - Inferior Stamina x50 ','Learn Journeyman at 50.'},
    {'70-100','Enchant Bracer - Minor Stamina x30'},
    {'100-109','Enchant Cloak - Minor Protection x9'},
    {'109-110','Runed Silver Rod x1'},
    {'110-130','Enchant Cloak - Minor Protection x32'},
-   {'130-150','Enchant Boots - Minor Stamina x20 (or Bracer - Lesser Stamina)','Learn Expert at 125 from Hgarth. Buy the Minor Mana Oil and Lesser Wizard Oil formulas now.'},
+   {'130-150','Enchant Boots - Minor Stamina x20 (or Enchant Bracer - Lesser Stamina)','Learn Expert at 125 from Hgarth. Buy the Minor Mana Oil and Lesser Wizard Oil formulas now.'},
    {'150-151','Runed Golden Rod x1'},
    {'151-165','Minor Mana Oil x16'},
-   {'165-200','Enchant Boots - Lesser Agility x47 (or Bracer - Strength 165-185)'},
+   {'165-200','Enchant Boots - Lesser Agility x47','Or Enchant Bracer - Strength from 180 to 185.'},
    {'200-201','Runed Truesilver Rod x1','Learn Artisan from Annora, Uldaman.'},
    {'201-220','Lesser Wizard Oil x25'},
    {'220-225','Enchant Cloak - Greater Defense x5'},
@@ -145,7 +146,9 @@ N.CRAFT_GUIDES={
    {'240-250','Runecloth Gloves x11','Pattern: Qia, Everlook (Winterspring).'},
    {'250-280','Runecloth Cuffs x39','Pattern: Pexmit, Mount Hyjal (bind on pickup). Yellow at 265.'},
    {'280-300','Runecloth Shoulders x58 or Wizardweave Turban x58','Patterns are world drops / AH. Runecloth Headband or Cuffs stop at ~290.'},
-   {'285-300','Swarmtender\'s or Venomspew Gloves x5, Cord x5, Footpads x18','Cenarion Circle rep and a Loom. Patterns: Mishta, Silithus.'}},
+   {'285-290','Swarmtender\'s Gloves x5 (or Venomspew Gloves)','Cenarion Circle rep and a Loom. Patterns: Mishta, Silithus.'},
+   {'290-295','Swarmtender\'s Cord x5'},
+   {'295-300','Swarmtender\'s Footpads x18'}},
   shop={
    {'Threads and dyes','Tailoring Supply vendor next to each trainer. Coarse Thread: Abigail Shiel, Brill.'},
    {'Patterns','Runecloth Gloves: Qia, Everlook. Runecloth Cuffs: Pexmit, Mount Hyjal. Cenarion patterns: Mishta, Silithus.'},
@@ -166,7 +169,7 @@ N.CRAFT_GUIDES={
    {'100-105','Silver Contact x5 (or Flying Tiger Goggles x5)'},
    {'105-125','Bronze Tube x25','Keep 10. Yellow the whole way.'},
    {'125-135','Standard Scope x10','Learn Expert at 125 from Roxxik. No Moss Agate? Heavy Blasting Powder.'},
-   {'135-150','Heavy Blasting Powder x30, then Whirring Bronze Gizmo x15','You need both for the Explosive Sheep.'},
+   {'135-150','Heavy Blasting Powder x30, Whirring Bronze Gizmo x15','You need both for the Explosive Sheep.'},
    {'150-160','Bronze Framework x15','Keep all 15.'},
    {'160-175','Explosive Sheep x15','Keep 5 if you may pick Goblin Engineering.'},
    {'175-194','Solid Blasting Powder x60','Save them.'},
@@ -330,7 +333,6 @@ function N:StepCrafts(text)
  end
  return names,count or 0
 end
--- The character's recipe for a step: the first option they know, or any option seen.
 -- 0.15.10: who teaches a recipe, from the Forever recipe catalog (your faction,
 -- trainers only). The guide's hand-written notes said Nightscape Pants came only
 -- from the Artisan trainer; the catalog shows every Leatherworking trainer has it.
@@ -347,6 +349,22 @@ function N:RecipeTrainers(prof,recipe,faction)
  table.sort(out)
  return out
 end
+-- 0.15.11: where to get a recipe that no trainer teaches (vendor, quest, drop).
+function N:RecipeOtherSources(prof,recipe,faction)
+ local raw=type(self.ForeverRecipeData)=='table' and self.ForeverRecipeData[prof]
+ if type(raw)~='string' or type(recipe)~='string' then return {} end
+ local want=recipe:lower();local out,seen={},{}
+ local label={V='vendor',Q='quest',D='drop',O='object'}
+ for line in raw:gmatch('[^\n]+') do
+  local name,_,_,kind,who,_,_,_,side,zone=line:match('^([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)$')
+  if name and name:lower()==want and label[kind] and who~='' and who~='Unknown' and not who:match('^Object %d') and (not faction or side=='' or side==faction) then
+   local t=who..(zone~='' and (', '..zone) or '')..' ('..label[kind]..')'
+   if not seen[t] then seen[t]=true;out[#out+1]=t end
+  end
+ end
+ return out
+end
+-- The character's recipe for a step: the first option they know, or any option seen.
 function N:StepRecipe(p,text)
  if not p or type(p.recipes)~='table' then return nil end
  local names=self:StepCrafts(text)
@@ -517,7 +535,11 @@ function N:GuideCharacterRows(key,cid,showDone)
        rows[#rows+1]={text='      Not learned yet: '..r.name..'.',color=warn}
        local f=c and c.faction=='Alliance' and 'A' or c and c.faction=='Horde' and 'H' or nil
        local who=self:RecipeTrainers(prof,r.name,f)
-       if #who>0 then rows[#rows+1]={text='      Trainers: '..table.concat(who,', ',1,math.min(#who,5))..(#who>5 and ', ...' or ''),color=sub} end
+       if #who>0 then rows[#rows+1]={text='      Trainers: '..table.concat(who,', ',1,math.min(#who,5))..(#who>5 and ', ...' or ''),color=sub}
+       else
+        local other=self:RecipeOtherSources(prof,r.name,f)
+        if #other>0 then rows[#rows+1]={text='      Get it from: '..table.concat(other,'; ',1,math.min(#other,4))..(#other>4 and '; ...' or ''),color=sub} end
+       end
       elseif scanned then rows[#rows+1]={text='      Not learned yet (see the note below).',color=warn}
       else rows[#rows+1]={text='      Open '..prof..' on '..name..' once to load the materials.',color=muted} end
       if s[3] then rows[#rows+1]={text='      '..s[3],color=sub} end

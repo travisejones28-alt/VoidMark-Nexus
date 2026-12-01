@@ -274,4 +274,6 @@ PASS 0.15.1 Profit: AH cut on the sale, vendor price for vendor materials
 PASS 0.15.9 Prices: Auctionator is used too and the newest of Market and Auctionator wins
 PASS 0.15.10 Guide: who teaches a recipe comes from the catalog (Nightscape Pants is not Artisan-only)
 PASS 0.15.10 Whole guide: what you hold is counted once across steps
-PASS: 274 tests; Lua 5.1 / standard interpreter
+PASS 0.15.11 Guide: recipes no trainer teaches show vendor sources (Minor Mana Oil)
+PASS 0.15.11 Guide step names all exist in the recipe catalog
+PASS: 276 tests; Lua 5.1 / standard interpreter
