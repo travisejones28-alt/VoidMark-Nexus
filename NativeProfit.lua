@@ -142,13 +142,10 @@ end
 function N:ProfitPanel()
  if self.profitPanel then return self.profitPanel end
  local f=CreateFrame('Frame','VoidMarkNexusProfitPanel',UIParent,BackdropTemplateMixin and 'BackdropTemplate' or nil)
- f:SetSize(230,58); f:SetFrameStrata('HIGH'); f:SetClampedToScreen(true)
- if f.SetBackdrop then
-  f:SetBackdrop({bgFile='Interface\\Buttons\\WHITE8X8',edgeFile='Interface\\Buttons\\WHITE8X8',edgeSize=1})
-  f:SetBackdropColor(.06,.03,.10,.92); f:SetBackdropBorderColor(.45,.25,.70,1)
- end
- f.cost=f:CreateFontString(nil,'OVERLAY','GameFontHighlight'); f.cost:SetPoint('TOPLEFT',f,'TOPLEFT',10,-10); f.cost:SetJustifyH('LEFT')
- f.profit=f:CreateFontString(nil,'OVERLAY','GameFontHighlight'); f.profit:SetPoint('TOPLEFT',f.cost,'BOTTOMLEFT',0,-6); f.profit:SetJustifyH('LEFT')
+ -- 0.15.4: Auctionator-style plain text (gold labels, coin icons), no box.
+ f:SetSize(240,36); f:SetFrameStrata('HIGH'); f:SetClampedToScreen(true)
+ f.cost=f:CreateFontString(nil,'OVERLAY','GameFontNormal'); f.cost:SetPoint('TOPLEFT',f,'TOPLEFT',0,0); f.cost:SetJustifyH('LEFT')
+ f.profit=f:CreateFontString(nil,'OVERLAY','GameFontNormal'); f.profit:SetPoint('TOPLEFT',f.cost,'BOTTOMLEFT',0,-3); f.profit:SetJustifyH('LEFT')
  -- Drag to move; the spot is remembered next to the profession window.
  f:EnableMouse(true); f:SetMovable(true); f:RegisterForDrag('LeftButton')
  f:SetScript('OnDragStart',function(s) s:StartMoving() end)
@@ -174,34 +171,45 @@ function N:ProfitPanel()
  return f
 end
 
-function N:PlaceProfitPanel()
+function N:PlaceProfitPanel(reagents)
  local f=self.profitPanel; if not f then return end
  local host=self:ProfitHost(); f:ClearAllPoints()
  local pos=self.db.settings.profitPanelPos
+ local last=reagents and reagents>0 and rawget(_G,'TradeSkillReagent'..math.min(8,reagents))
  if host and type(pos)=='table' and self:Finite(pos[1],-3000,3000) and self:Finite(pos[2],-3000,3000) then
   f:SetPoint('BOTTOMLEFT',host,'BOTTOMLEFT',pos[1],pos[2])
- elseif host then
-  -- Default: bottom of the recipe detail side, above Track Recipe / Create.
-  f:SetPoint('BOTTOMRIGHT',host,'BOTTOMRIGHT',-150,80)
+ elseif type(last)=='table' and last.IsShown and self:Call(last.IsShown,last) then
+  -- Default: right under the last reagent, like Auctionator.
+  f:SetPoint('TOPLEFT',last,'BOTTOMLEFT',0,-6)
+ elseif host then f:SetPoint('BOTTOMRIGHT',host,'BOTTOMRIGHT',-150,80)
  else f:SetPoint('CENTER',UIParent,'CENTER',250,-150) end
  f.placedOn=host
+end
+
+-- Coins as icons the way the game shows money; plain text if not available.
+function N:CoinText(n)
+ n=math.floor(math.abs(n)+.5)
+ local fn=rawget(_G,'GetMoneyString') or rawget(_G,'GetCoinTextureString')
+ local text=fn and self:Call(fn,n,true)
+ if self:Text(text) and text~='' then return text end
+ return short(n):sub(2)
 end
 
 function N:UpdateNativeDetail(index)
  local f=self:ProfitPanel()
  if not self.db.settings.nativeProfit or not self.tradeSkillOpen then f:Hide(); self.nativeDetail=nil; return end
- local host=self:ProfitHost()
- if f.placedOn~=host or not f:IsShown() then self:PlaceProfitPanel() end
  local r=self:SelectedCraft(index)
  local e=self:CraftProfit(r)
  self.nativeDetail=e
  if not e then f:Hide(); return end
- if e.cost then f.cost:SetText('Cost: |cffffffff'..short(e.cost):sub(2)..'|r')
- else f.cost:SetText('Cost: |cffaaaaaano price for '..tostring(e.missing[1])..'|r') end
- if e.profit then f.profit:SetText('Profit after AH: '..color(e.profit)..short(e.profit)..'|r')
- elseif e.noItem then f.profit:SetText('Profit after AH: |cffaaaaaamakes no item to sell|r')
- elseif e.noSale then f.profit:SetText('Profit after AH: |cffaaaaaano Market price|r')
- else f.profit:SetText('Profit after AH: |cffaaaaaa?|r') end
+ self:PlaceProfitPanel(#r.reagents)
+ local W,G='|cffffffff','|cffaaaaaa'
+ if e.cost then f.cost:SetText('Cost: '..W..self:CoinText(e.cost)..'|r')
+ else f.cost:SetText('Cost: '..G..'no price for '..tostring(e.missing[1])..'|r') end
+ if e.profit then f.profit:SetText('Profit after AH: '..(e.profit<0 and '|cffff5050-' or W)..self:CoinText(e.profit)..'|r')
+ elseif e.noItem then f.profit:SetText('Profit after AH: '..G..'makes no item to sell|r')
+ elseif e.noSale then f.profit:SetText('Profit after AH: '..G..'no Market price|r')
+ else f.profit:SetText('Profit after AH: '..G..'?|r') end
  f:Show()
 end
 

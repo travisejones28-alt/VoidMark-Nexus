@@ -31,6 +31,10 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
+## What changed in 0.15.4
+
+- Profit in the profession window now looks like Auctionator's: no box, gold "Cost:" and "Profit after AH:" labels with coin icons, right under the reagents. Losses show red with a minus.
+
 ## What changed in 0.15.3
 
 - Profit box also shows for recipes that make no item (Mana Well, enchants): Cost, and "makes no item to sell". `/vmn debug` shows the profession window, the selected recipe and whether the box is up.

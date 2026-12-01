@@ -21,8 +21,9 @@ test('0.15.2 Profit box: own frame on any profession window, Cost and Profit aft
  assert(f.shown,'panel shown')
  -- cost 5*2000+2*50+2*300=10700 -> 1g 7s ; net 20000*.95=19000 ; profit 8300
  eq(f.cost.text,'Cost: |cffffffff1g 7s|r')
- eq(f.profit.text,'Profit after AH: |cff40ff40+83s 0c|r')
+ eq(f.profit.text,'Profit after AH: |cffffffff83s 0c|r')
  eq(f.anchor[2],TradeSkillFrame)
+ TradeSkillReagent3=widget(); TradeSkillReagent3:Show(); N:UpdateNativeDetail(); eq(f.anchor[2],TradeSkillReagent3); TradeSkillReagent3=nil; N:UpdateNativeDetail()
  -- Loss shows red with a minus.
  t[5764]=10000; N:UpdateNativeDetail()
  eq(f.profit.text,'Profit after AH: |cffff5050-12s 0c|r')
