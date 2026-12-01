@@ -37,9 +37,8 @@ end
 
 function N:NativeProfit(index)
  local r=self:NativeRecipe(index)
- if not r or not r.output then return nil end
- local e=self:Evaluate(r,1,self.characterID)
- return e,r
+ if not r or not r.output or r.bound then return nil end
+ return self:CraftProfit({output=r.output,count=r.outputMin or 1,reagents=r.reagents or {},incomplete=r.incomplete}),r
 end
 
 local function color(n) return n>=0 and '|cff40ff40' or '|cffff5050' end
@@ -60,7 +59,7 @@ function N:UpdateNativeRows()
     local text=''
     if b.IsShown and b:IsShown() and b.GetID then
      local e=self:NativeProfit(b:GetID())
-     local v=e and e.economic
+     local v=e and e.profit
      if v then text=color(v)..short(v)..'|r' end
     end
     b.vmnProfit:SetText(text)
@@ -69,36 +68,139 @@ function N:UpdateNativeRows()
  end
 end
 
+-- 0.15.2: the selected recipe's box is our own small frame, not text inside
+-- Blizzard's detail pane, so it shows on any profession window layout
+-- (Forever's window has no TradeSkillReagent anchors to hang text under).
+-- It reads the selected recipe straight from the game each refresh:
+--   Cost   = reagents at the cheaper of AH or vendor price
+--   Profit = sale price x amount made, minus the AH cut, minus Cost
+local HOSTS={'ProfessionsFrame','TradeSkillFrame','CraftFrame'}
+function N:ProfitHost()
+ for _,name in ipairs(HOSTS) do
+  local f=rawget(_G,name)
+  if type(f)=='table' and f.IsShown and self:Call(f.IsShown,f) then return f,name end
+ end
+end
+
+-- Live recipe from whichever API this window uses: {name,output,count,reagents={{id,qty}}}
+function N:SelectedCraft(index)
+ local pf=rawget(_G,'ProfessionsFrame')
+ local form=type(pf)=='table' and pf.CraftingPage and pf.CraftingPage.SchematicForm
+ if form and pf.IsShown and self:Call(pf.IsShown,pf) and C_TradeSkillUI and C_TradeSkillUI.GetRecipeSchematic then
+  local info=form.GetRecipeInfo and self:Call(form.GetRecipeInfo,form) or form.currentRecipeInfo
+  local id=type(info)=='table' and info.recipeID
+  local s=id and self:Call(C_TradeSkillUI.GetRecipeSchematic,id,false)
+  if type(s)=='table' and s.outputItemID then
+   local r={name=info.name or s.name,output=s.outputItemID,count=s.quantityMin or 1,reagents={}}
+   for _,slot in ipairs(s.reagentSlotSchematics or {}) do
+    local first=slot.reagents and slot.reagents[1]
+    if first and first.itemID and (slot.required~=false) then r.reagents[#r.reagents+1]={id=first.itemID,qty=slot.quantityRequired or 1} end
+   end
+   return r
+  end
+ end
+ local craft=self:ProfitHost()==rawget(_G,'CraftFrame')
+ local sel=craft and GetCraftSelectionIndex or GetTradeSkillSelectionIndex
+ index=index or self:Call(sel)
+ if not index or index<1 then return nil end
+ local name,kind
+ if craft then name,_,kind=self:Call(GetCraftInfo,index) else name,kind=self:Call(GetTradeSkillInfo,index) end
+ if not self:Text(name) or kind=='header' then return nil end
+ local output=self:ItemID(self:Call(craft and GetCraftItemLink or GetTradeSkillItemLink,index))
+ if not output then return nil end
+ local count=self:Call(craft and GetCraftNumMade or GetTradeSkillNumMade,index)
+ local r={name=name,output=output,count=tonumber(count) or 1,reagents={}}
+ local n=self:Call(craft and GetCraftNumReagents or GetTradeSkillNumReagents,index) or 0
+ for j=1,n do
+  local _,_,qty=self:Call(craft and GetCraftReagentInfo or GetTradeSkillReagentInfo,index,j)
+  local id=self:ItemID(self:Call(craft and GetCraftReagentItemLink or GetTradeSkillReagentItemLink,index,j))
+  if not id then r.incomplete=true else r.reagents[#r.reagents+1]={id=id,qty=tonumber(qty) or 1} end
+ end
+ return r
+end
+
+-- {cost, profit, missing=list of names without a price, noSale=true}
+function N:CraftProfit(r)
+ if not r then return nil end
+ local out={cost=0,missing={}}
+ for _,g in ipairs(r.reagents) do
+  local p=self:CostPrice(g.id)
+  if p and p.unit then out.cost=out.cost+p.unit*g.qty
+  else out.missing[#out.missing+1]=self:Call(GetItemInfo,g.id) or ('item '..g.id) end
+ end
+ if r.incomplete then out.missing[#out.missing+1]='a reagent' end
+ if #out.missing>0 then out.cost=nil end
+ local sale=self:Price(r.output)
+ if sale and sale.unit then
+  out.sale=sale.unit*(r.count or 1); out.net=out.sale*(1-(self.db.settings.cut or .05))
+  if out.cost then out.profit=out.net-out.cost end
+ else out.noSale=true end
+ return out
+end
+
+function N:ProfitPanel()
+ if self.profitPanel then return self.profitPanel end
+ local f=CreateFrame('Frame','VoidMarkNexusProfitPanel',UIParent,BackdropTemplateMixin and 'BackdropTemplate' or nil)
+ f:SetSize(230,58); f:SetFrameStrata('HIGH'); f:SetClampedToScreen(true)
+ if f.SetBackdrop then
+  f:SetBackdrop({bgFile='Interface\\Buttons\\WHITE8X8',edgeFile='Interface\\Buttons\\WHITE8X8',edgeSize=1})
+  f:SetBackdropColor(.06,.03,.10,.92); f:SetBackdropBorderColor(.45,.25,.70,1)
+ end
+ f.cost=f:CreateFontString(nil,'OVERLAY','GameFontHighlight'); f.cost:SetPoint('TOPLEFT',f,'TOPLEFT',10,-10); f.cost:SetJustifyH('LEFT')
+ f.profit=f:CreateFontString(nil,'OVERLAY','GameFontHighlight'); f.profit:SetPoint('TOPLEFT',f.cost,'BOTTOMLEFT',0,-6); f.profit:SetJustifyH('LEFT')
+ -- Drag to move; the spot is remembered next to the profession window.
+ f:EnableMouse(true); f:SetMovable(true); f:RegisterForDrag('LeftButton')
+ f:SetScript('OnDragStart',function(s) s:StartMoving() end)
+ f:SetScript('OnDragStop',function(s)
+  s:StopMovingOrSizing()
+  local host=N:ProfitHost(); local hx,hy=host and host.GetLeft and host:GetLeft(),host and host:GetBottom()
+  local x,y=s:GetLeft(),s:GetBottom()
+  if hx and hy and x and y then N.db.settings.profitPanelPos={x-hx,y-hy}; N:PlaceProfitPanel() end
+ end)
+ f:SetScript('OnMouseUp',function(_,button) if button=='RightButton' then N.db.settings.profitPanelPos=nil; N:PlaceProfitPanel() end end)
+ f:SetScript('OnEnter',function(s)
+  if not GameTooltip then return end
+  GameTooltip:SetOwner(s,'ANCHOR_RIGHT'); GameTooltip:AddLine('VoidMark Nexus profit')
+  GameTooltip:AddLine('Cost: materials at AH price (vendor price if cheaper).',1,1,1,true)
+  GameTooltip:AddLine('Profit after AH: sale price minus the AH cut, minus Cost.',1,1,1,true)
+  GameTooltip:AddLine('Drag to move. Right-click to reset.',.7,.7,.7,true); GameTooltip:Show()
+ end)
+ f:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end)
+ -- Selection can change without any hookable function on Forever's window,
+ -- so check a few times a second while it is open.
+ f:SetScript('OnUpdate',function(s,el) s.wait=(s.wait or 0)-(el or 0); if s.wait<=0 then s.wait=.25; N:Guard('native profit',function() N:UpdateNativeDetail() end) end end)
+ f:Hide(); self.profitPanel=f
+ return f
+end
+
+function N:PlaceProfitPanel()
+ local f=self.profitPanel; if not f then return end
+ local host=self:ProfitHost(); f:ClearAllPoints()
+ local pos=self.db.settings.profitPanelPos
+ if host and type(pos)=='table' and self:Finite(pos[1],-3000,3000) and self:Finite(pos[2],-3000,3000) then
+  f:SetPoint('BOTTOMLEFT',host,'BOTTOMLEFT',pos[1],pos[2])
+ elseif host then
+  -- Default: bottom of the recipe detail side, above Track Recipe / Create.
+  f:SetPoint('BOTTOMRIGHT',host,'BOTTOMRIGHT',-150,80)
+ else f:SetPoint('CENTER',UIParent,'CENTER',250,-150) end
+ f.placedOn=host
+end
+
 function N:UpdateNativeDetail(index)
- local host=rawget(_G,'TradeSkillDetailScrollChildFrame')
- if type(host)~='table' or not host.CreateFontString then return end
- if not self.nativeDetail then
-  local fs=host:CreateFontString(nil,'OVERLAY','GameFontHighlightSmall')
-  fs:SetJustifyH('LEFT'); if fs.SetWidth then fs:SetWidth(280) end
-  self.nativeDetail=fs
- end
- local fs=self.nativeDetail
- index=index or self:Call(GetTradeSkillSelectionIndex)
- local e,r=self:NativeProfit(index)
- if not self.db.settings.nativeProfit or not e then fs:SetText(''); return end
- -- Under the last reagent shown for this recipe.
- local n=self:Call(GetTradeSkillNumReagents,index) or 0
- local anchor=_G['TradeSkillReagent'..math.max(1,math.min(8,n))]
- fs:ClearAllPoints()
- if anchor then fs:SetPoint('TOPLEFT',anchor,'BOTTOMLEFT',0,-8) else fs:SetPoint('TOPLEFT',host,'TOPLEFT',8,-200) end
- local lines={'|cffb56cffProfit (VoidMark Nexus)|r'}
- lines[#lines+1]='Cost to craft: '..(e.cost and self:Money(e.cost) or 'unknown price')
- if e.sale and e.sale.unit then
-  local each=(e.output or 1)>1 and (' for '..e.output) or ''
-  lines[#lines+1]='Sells for: '..self:Money(e.sale.unit*(e.output or 1))..each..' (after '..math.floor((self.db.settings.cut or .05)*100+.5)..'% AH cut: '..self:Money(e.net or 0)..')'
- elseif r.bound then lines[#lines+1]='Sells for: binds when picked up'
- else lines[#lines+1]='Sells for: no Market price yet' end
- if e.economic then
-  local pct=e.margin and string.format(' (%d%%)',math.floor(e.margin*100+.5)) or ''
-  lines[#lines+1]='Net profit: '..color(e.economic)..self:Money(e.economic)..pct..'|r'
- end
- if e.stale then lines[#lines+1]='|cffaaaaaaSome prices are old; run a Market scan.|r' end
- fs:SetText(table.concat(lines,'\n'))
+ local f=self:ProfitPanel()
+ if not self.db.settings.nativeProfit or not self.tradeSkillOpen then f:Hide(); self.nativeDetail=nil; return end
+ local host=self:ProfitHost()
+ if f.placedOn~=host or not f:IsShown() then self:PlaceProfitPanel() end
+ local r=self:SelectedCraft(index)
+ local e=self:CraftProfit(r)
+ self.nativeDetail=e
+ if not e then f:Hide(); return end
+ if e.cost then f.cost:SetText('Cost: |cffffffff'..short(e.cost):sub(2)..'|r')
+ else f.cost:SetText('Cost: |cffaaaaaano price for '..tostring(e.missing[1])..'|r') end
+ if e.profit then f.profit:SetText('Profit after AH: '..color(e.profit)..short(e.profit)..'|r')
+ elseif e.noSale then f.profit:SetText('Profit after AH: |cffaaaaaano Market price|r')
+ else f.profit:SetText('Profit after AH: |cffaaaaaa?|r') end
+ f:Show()
 end
 
 function N:HookNativeProfit()
@@ -111,6 +213,9 @@ function N:HookNativeProfit()
  end
 end
 
-N:On('TRADE_SKILL_SHOW',function() N:Later('nativeProfit',function() N:HookNativeProfit(); N:UpdateNativeRows(); N:UpdateNativeDetail() end) end)
+N:On('TRADE_SKILL_SHOW',function() N.tradeSkillOpen=true; N:Later('nativeProfit',function() N:HookNativeProfit(); N:UpdateNativeRows(); N:UpdateNativeDetail() end) end)
+N:On('CRAFT_SHOW',function() N.tradeSkillOpen=true; N:Later('nativeProfit',function() N:UpdateNativeDetail() end) end)
+local function closed() N.tradeSkillOpen=false; if N.profitPanel then N.profitPanel:Hide() end end
+N:On('TRADE_SKILL_CLOSE',closed); N:On('CRAFT_CLOSE',closed)
 -- Rows refresh again once the recipe scan has filled in names and reagents.
 N:On('TRADE_SKILL_UPDATE',function() N:Later('nativeProfitRows',function() N:UpdateNativeRows(); N:UpdateNativeDetail() end) end)

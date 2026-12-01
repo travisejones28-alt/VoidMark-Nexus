@@ -22,9 +22,7 @@ test('0.15.0 Profit shows in the game profession window rows and detail',functio
  -- cost 3*100+2*10=320; net 1000*0.95=950; profit 630
  assert(TradeSkillSkill2.vmnProfit.text:find('+6s 30c',1,true),'row: '..TradeSkillSkill2.vmnProfit.text)
  eq(TradeSkillSkill3.vmnProfit.text,'')
- local d=N.nativeDetail.text
- assert(d:find('Cost to craft: 0g 3s 20c',1,true) and d:find('Net profit:',1,true) and d:find('0g 6s 30c',1,true),'detail: '..d)
- N.db.settings.nativeProfit=false; N:UpdateNativeRows(); N:UpdateNativeDetail(); eq(TradeSkillSkill2.vmnProfit.text,''); eq(N.nativeDetail.text,'')
+ N.db.settings.nativeProfit=false; N:UpdateNativeRows(); N:UpdateNativeDetail(); eq(TradeSkillSkill2.vmnProfit.text,''); assert(not N.profitPanel.shown,'panel hidden when off')
  N.db.settings.nativeProfit=true; N.Price=price
  for i=1,3 do _G['TradeSkillSkill'..i]=nil end
  TradeSkillDetailScrollChildFrame=nil; TradeSkillReagent2=nil; TradeSkillFrame_Update=nil; TradeSkillFrame_SetSelection=nil; hooksecurefunc=nil

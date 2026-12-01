@@ -1140,6 +1140,7 @@ assert(loadfile(root..'/Tests/v0148_ore.lua'))(N,test,eq)
 assert(loadfile(root..'/Tests/v0149_herbs.lua'))(N,test,eq)
 assert(loadfile(root..'/Tests/v015_native_profit.lua'))(N,test,eq,widget)
 assert(loadfile(root..'/Tests/v0151_vendor_cost.lua'))(N,test,eq,widget)
+assert(loadfile(root..'/Tests/v0152_profit_panel.lua'))(N,test,eq,widget)
 local summary='PASS: '..count..' tests; '.._VERSION..' / '..tostring(jit and jit.version or 'standard interpreter')
 print(summary); results[#results+1]=summary
 local file=assert(io.open(root..'/Tests/results.txt','w')); file:write(table.concat(results,'\n')); file:close()

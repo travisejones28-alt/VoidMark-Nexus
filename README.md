@@ -31,6 +31,10 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
+## What changed in 0.15.2
+
+- **Profit box on the profession window.** Select a recipe and a small box shows **Cost** (materials at AH price, vendor price if cheaper) and **Profit after AH** (sale price minus the 5% AH cut, minus Cost) in green or red. It is its own frame, so it works with Forever's profession window. Drag to move, right-click to reset. Recipe rows use the same numbers.
+
 ## What changed in 0.15.1
 
 - **Profit: vendor materials at vendor price.** Profit already took the 5% AH cut off the sale; materials a vendor sells (vials, etc.) were priced at their AH price. Nexus now remembers what a vendor charges (unlimited stock only) when you open it and uses the cheaper of vendor or AH. Hover a recipe: those show "(vendor)".
