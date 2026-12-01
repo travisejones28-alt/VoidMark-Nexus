@@ -31,6 +31,11 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
+## What changed in 0.15.10
+
+- Guides: a recipe you haven't learned now lists the trainers who teach it (your faction), from the Forever recipe catalog. The old notes "Only the Artisan trainer teaches this" (Nightscape Pants, Black Mageweave Shoulders) were wrong and are gone: every trainer of that profession teaches them.
+- Whole guide materials: what you already hold is counted once across the steps (579 Thick Leather was counted for 150-225 and again for 225-300). Same for /vmn need.
+
 ## What changed in 0.15.9
 
 - Prices use Auctionator too. Profit, crates, leveling and the rest take whichever is newer: VoidMark Market's price (its Auctionator scans, your searches, bank sync, Warpath feed) or Auctionator's own saved price. Auctionator only keeps the day, so Market wins on the same day. On by default; Settings: "Use Auctionator prices (newest wins)".

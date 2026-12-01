@@ -332,16 +332,26 @@ N.VENDOR_ITEMS={['coarse thread']=true,['fine thread']=true,['silken thread']=tr
  ['soothing spices']=true,['weak flux']=true,['simple wood']=true,['strong flux']=true,['alterac swiss']=true,['maple seed']=true,['stranglethorn seed']=true,['copper rod']=true,['mote of magic']=true}
 -- Made yourself from something cheaper: price it as that.
 N.MADE_FROM={['refined deeprock salt']={name='Deeprock Salt',qty=1,how='made with a Salt Shaker'}}
-function N:NeedLines(list)
+-- used (optional): what earlier steps of the same guide already counted, so
+-- 579 Thick Leather isn't counted once for 150-225 and again for 225-300.
+function N:NeedLines(list,used)
  local lines,shortCost,unknown={},0,0
  for _,e in ipairs(list) do
   local need,name,alt=e[1],e[2],e[3]
   local have,id,real=self:HaveCount(name)
+  local key=tostring(name):lower()
   name=real or name
+  if used then have=math.max(0,have-(used[key] or 0)) end
   -- An alternative (e[3]) does the same job: what you hold of either counts,
   -- and the rest is priced at whichever is cheaper.
   local altHave,altID=0,nil
+  local akey=alt and tostring(alt):lower()
   if alt then local h,i,r=self:HaveCount(alt);altHave,altID=h,i;alt=r or alt end
+  if used and akey then altHave=math.max(0,altHave-(used[akey] or 0)) end
+  if used then
+   local take=math.min(have,need);used[key]=(used[key] or 0)+take
+   if akey then used[akey]=(used[akey] or 0)+math.min(altHave,need-take) end
+  end
   local short=math.max(0,need-have-altHave)
   local line=('%s: have %d / need %d'):format(alt and (name..' or '..alt) or name,have+altHave,need)
   local lname=tostring(name):lower()
@@ -375,8 +385,9 @@ function N:NeedCommand(args)
  if preset then
   local total=0
   self:Print(preset.name..' - what you have and what the rest costs:')
+  local used={}
   for _,step in ipairs(preset.steps) do
-   local lines,cost,unknown=self:NeedLines(step[2]);total=total+cost
+   local lines,cost,unknown=self:NeedLines(step[2],used);total=total+cost
    self:Print('|cffc8a0ff'..step[1]..'|r  buy ~'..self:Money(cost)..(unknown>0 and ' (+'..unknown..' without an AH price)' or ''))
    for _,l in ipairs(lines) do self:Print('  '..l) end
   end

@@ -60,7 +60,7 @@ N.CRAFT_GUIDES={
    {'170-185','Guardian Gloves x15'},
    {'185-195','Barbaric Harness x16'},
    {'195-205','Nightscape Headband x12','Learn Artisan at 200 from Hahrana Ironhide, Camp Mojache (Feralas).'},
-   {'205-235','Nightscape Pants x36','Only the Artisan trainer teaches this, not Una.'},
+   {'205-235','Nightscape Pants x36'},
    {'235-265','Wicked Leather Gauntlets x36 (or Blue Suede Shoes x36)','Gauntlets pattern: Werg Thickblade, Tirisfal Glades.'},
    {'265-300','Runic Leather Headband x53 (or Blue Suede Hat x15 from 285)','Headband pattern: Jase Farlane, Light\'s Hope Chapel (Eastern Plaguelands).'}},
   shop={
@@ -138,7 +138,7 @@ N.CRAFT_GUIDES={
    {'150-170','Crimson Silk Vest x20'},
    {'170-190','Crimson Silk Pantaloons x26','Yellow at 180.'},
    {'190-200','Black Mageweave Leggings x19','Yellow the whole way. Learn Artisan at 200 (Tarren Mill).'},
-   {'200-205','Black Mageweave Shoulders x5','Only the Artisan trainer teaches this.'},
+   {'200-205','Black Mageweave Shoulders x5'},
    {'205-215','Bolt of Runecloth x23','You need 311 bolts in all until 280: make them now.'},
    {'215-225','Mageweave Bag x26 (or Runecloth Belt x10)'},
    {'225-240','Runecloth Belt x24'},
@@ -272,8 +272,9 @@ function N:GuideTabRows(key)
  local total=0
  if p then
   rows[#rows+1]={text='Materials: have / need (every character)',color=accent}
+  local used={}
   for _,step in ipairs(p.steps) do
-   local lines,cost,unknown=self:NeedLines(step[2]);total=total+cost
+   local lines,cost,unknown=self:NeedLines(step[2],used);total=total+cost
    rows[#rows+1]={text='   '..step[1]..'   buy ~'..self:Money(cost)..(unknown>0 and ('  (+'..unknown..' without an AH price)') or ''),color=gold}
    for i,l in ipairs(lines) do rows[#rows+1]={text='      '..l,itemName=step[2][i][2]} end
   end
@@ -330,6 +331,22 @@ function N:StepCrafts(text)
  return names,count or 0
 end
 -- The character's recipe for a step: the first option they know, or any option seen.
+-- 0.15.10: who teaches a recipe, from the Forever recipe catalog (your faction,
+-- trainers only). The guide's hand-written notes said Nightscape Pants came only
+-- from the Artisan trainer; the catalog shows every Leatherworking trainer has it.
+function N:RecipeTrainers(prof,recipe,faction)
+ local raw=type(self.ForeverRecipeData)=='table' and self.ForeverRecipeData[prof]
+ if type(raw)~='string' or type(recipe)~='string' then return {} end
+ local want=recipe:lower();local out,seen={},{}
+ for line in raw:gmatch('[^\n]+') do
+  local name,_,_,kind,who,_,_,_,side,zone=line:match('^([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)$')
+  if name and name:lower()==want and kind=='T' and who~='' and (not faction or side=='' or side==faction) and not seen[who] then
+   seen[who]=true;out[#out+1]=who..(zone~='' and (' ('..zone..')') or '')
+  end
+ end
+ table.sort(out)
+ return out
+end
 function N:StepRecipe(p,text)
  if not p or type(p.recipes)~='table' then return nil end
  local names=self:StepCrafts(text)
@@ -496,7 +513,11 @@ function N:GuideCharacterRows(key,cid,showDone)
         if who and who~='' then rows[#rows+1]={text='         '..who,color=muted} end
        end
        if #list==0 then rows[#rows+1]={text='      No materials recorded for '..r.name..'.',color=muted} end
-      elseif r then rows[#rows+1]={text='      Not learned yet: '..r.name..'.',color=warn}
+      elseif r then
+       rows[#rows+1]={text='      Not learned yet: '..r.name..'.',color=warn}
+       local f=c and c.faction=='Alliance' and 'A' or c and c.faction=='Horde' and 'H' or nil
+       local who=self:RecipeTrainers(prof,r.name,f)
+       if #who>0 then rows[#rows+1]={text='      Trainers: '..table.concat(who,', ',1,math.min(#who,5))..(#who>5 and ', ...' or ''),color=sub} end
       elseif scanned then rows[#rows+1]={text='      Not learned yet (see the note below).',color=warn}
       else rows[#rows+1]={text='      Open '..prof..' on '..name..' once to load the materials.',color=muted} end
       if s[3] then rows[#rows+1]={text='      '..s[3],color=sub} end

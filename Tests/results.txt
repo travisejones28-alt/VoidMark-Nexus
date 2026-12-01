@@ -272,4 +272,6 @@ PASS 0.14.8 Ore: Wowhead Forever mining spots are loaded
 PASS 0.14.9 Herbs: Wowhead Forever herb spots are loaded
 PASS 0.15.1 Profit: AH cut on the sale, vendor price for vendor materials
 PASS 0.15.9 Prices: Auctionator is used too and the newest of Market and Auctionator wins
-PASS: 272 tests; Lua 5.1 / standard interpreter
+PASS 0.15.10 Guide: who teaches a recipe comes from the catalog (Nightscape Pants is not Artisan-only)
+PASS 0.15.10 Whole guide: what you hold is counted once across steps
+PASS: 274 tests; Lua 5.1 / standard interpreter
