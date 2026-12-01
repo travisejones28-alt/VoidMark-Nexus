@@ -8,7 +8,7 @@ function N:Diagnostics()
  local lines={'VoidMark Nexus '..self.version,'Client '..tostring(version)..' / '..tostring(build)..' / interface '..tostring(toc),
  'Modern recipes: '..tostring(C_TradeSkillUI and type(C_TradeSkillUI.GetRecipeSchematic)=='function'),
  'Legacy recipes: '..tostring(type(GetTradeSkillInfo)=='function'),
- 'Profession window: '..tostring(self.ProfitHost and select(2,self:ProfitHost()) or 'none open')..' | profit box '..tostring(self.profitPanel~=nil and self.profitPanel:IsShown())..' | selected '..tostring(self.SelectedCraft and (self:SelectedCraft() or {}).name or 'none')..' | open '..tostring(self.tradeSkillOpen),
+ 'Profession window: '..tostring(self.ProfitHost and select(2,self:ProfitHost()) or 'none open')..' | profit box '..tostring(self.profitPanel~=nil and self.profitPanel:IsShown())..' | selected '..tostring(self.SelectedCraft and (self:SelectedCraft() or {}).name or 'none')..' | open '..tostring(self.tradeSkillOpen)..' | row '..tostring(self.profitPanel and self.profitPanel.placedRow and (self.profitPanel.placedRow.GetName and self.profitPanel.placedRow:GetName() or 'found') or 'not found'),
  'Container API: '..tostring(C_Container~=nil),'Map position: '..tostring(C_Map and type(C_Map.GetPlayerMapPosition)=='function'),
  'Map dimensions: '..tostring(C_Map and type(C_Map.GetMapWorldSize)=='function'),
  'Map artwork: '..tostring(C_Map and type(C_Map.GetMapArtLayers)=='function'),

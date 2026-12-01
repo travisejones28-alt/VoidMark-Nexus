@@ -59,7 +59,9 @@ test('0.15.6 Profit text goes under the reagent row the player sees, not the hid
  local old=frame('TradeSkillReagent2',{text('Crystal Vial')})
  local seen=frame(nil,{text('0/1 Crystal Vial')})
  local oldParent=UIParent.GetChildren
- UIParent.GetChildren=function() return frame('TradeSkillFrame',nil,{old}),frame(nil,nil,{frame(nil,nil,{seen})}) end
+ local bad=widget(); bad.IsVisible=function() error('forbidden') end
+ seen.GetHeight=function() return 46 end
+ UIParent.GetChildren=function() return bad,frame('TradeSkillFrame',nil,{old}),frame(nil,nil,{frame(nil,nil,{seen})}) end
  N.db.settings.nativeProfit=true; N.tradeSkillOpen=true
  N:UpdateNativeDetail()
  eq(N.profitPanel.anchor[2],seen)

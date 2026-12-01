@@ -31,6 +31,10 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
+## What changed in 0.15.7
+
+- Fix: the profit text could vanish when the search for the reagent row hit a frame the game blocks addons from touching. Every frame touch is guarded now, the text always draws on top, and `/vmn debug` shows whether the reagent row was found.
+
 ## What changed in 0.15.6
 
 - Profit text finds the reagent row you actually see (Forever draws its own window over the old one) and sits right under it, drawn on top of the window.

@@ -170,35 +170,45 @@ function N:FindReagentRow(name)
  if not self:Text(name) or type(UIParent)~='table' or not UIParent.GetChildren then return nil end
  local best,classic
  local seen=0
+ -- Every touch of another addon's or Blizzard's frame is guarded: some frames
+ -- are forbidden to addons and error on any call (0.15.6 stopped there).
+ local function safe(f,m,...) local fn=f and f[m]; if type(fn)~='function' then return nil end; return pcall(fn,f,...) end
  local function walk(f,depth)
-  if best or depth>14 or seen>20000 then return end
+  if best or depth>14 or seen>20000 or type(f)~='table' then return end
   seen=seen+1
-  if not (f.IsVisible and f:IsVisible()) then return end
-  if f.GetRegions then
-   for _,r in ipairs({f:GetRegions()}) do
-    if visibleText(r,name) then
-     local fname=f.GetName and f:GetName()
-     if type(fname)=='string' and fname:match('^TradeSkillReagent%d') then classic=classic or f else best=f; return end
-    end
+  local okF,forbidden=safe(f,'IsForbidden'); if okF and forbidden then return end
+  local okV,vis=safe(f,'IsVisible'); if not okV or not vis then return end
+  local regions={select(2,safe(f,'GetRegions'))}
+  for _,r in ipairs(regions) do
+   local okT,hit=pcall(visibleText,r,name)
+   if okT and hit then
+    local _,fname=safe(f,'GetName')
+    if type(fname)=='string' and fname:match('^TradeSkillReagent%d') then classic=classic or {f,r} else best={f,r}; return end
    end
   end
-  if f.GetChildren then for _,c in ipairs({f:GetChildren()}) do walk(c,depth+1); if best then return end end end
+  for _,c in ipairs({select(2,safe(f,'GetChildren'))}) do walk(c,depth+1); if best then return end end
  end
  for _,c in ipairs({UIParent:GetChildren()}) do walk(c,1); if best then break end end
- return best or classic
+ local hit=best or classic
+ if hit then return hit[1],hit[2] end
 end
 
 function N:PlaceProfitPanel(lastName)
  local f=self.profitPanel; if not f then return end
  local host=self:ProfitHost(); f:ClearAllPoints()
  if f.GetParent and f:GetParent()~=UIParent then f:SetParent(UIParent) end
- local row=lastName and self:FindReagentRow(lastName)
- local over=row or host
- if over and over.GetFrameStrata then
-  f:SetFrameStrata(over:GetFrameStrata() or 'MEDIUM')
-  f:SetFrameLevel(math.min(9000,(over:GetFrameLevel() or 1)+20))
- end
- if row then f:SetPoint('TOPLEFT',row,'BOTTOMLEFT',0,-8)
+ local okRow,row,fs=pcall(self.FindReagentRow,self,lastName)
+ if not okRow then row,fs=nil,nil end
+ -- Always draw on top while the profession window is open.
+ f:SetFrameStrata('DIALOG')
+ local okL,level=pcall(function() return row and row:GetFrameLevel() end)
+ f:SetFrameLevel(math.min(9000,((okL and level) or 1)+20))
+ -- A small row: go under it. A big container: go under the reagent's text,
+ -- lined up with the container's left edge (the icon).
+ local okH,h=pcall(function() return row and row:GetHeight() end)
+ local okX,dx=pcall(function() return row:GetLeft()-fs:GetLeft() end)
+ if row and okH and type(h)=='number' and h>0 and h<=80 then f:SetPoint('TOPLEFT',row,'BOTTOMLEFT',0,-8)
+ elseif row and fs then f:SetPoint('TOPLEFT',fs,'BOTTOMLEFT',(okX and type(dx)=='number' and dx>-120 and dx<0) and dx or 0,-18)
  elseif host then f:SetPoint('BOTTOMLEFT',host,'BOTTOM',-40,110)
  else f:SetPoint('CENTER',UIParent,'CENTER',250,-150) end
  f.placedOn=host; f.placedFor=lastName; f.placedRow=row
