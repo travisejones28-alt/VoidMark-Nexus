@@ -112,7 +112,8 @@ function N:SelectedCraft(index)
  local r={name=name,output=output,count=tonumber(count) or 1,reagents={}}
  local n=self:Call(craft and GetCraftNumReagents or GetTradeSkillNumReagents,index) or 0
  for j=1,n do
-  local _,_,qty=self:Call(craft and GetCraftReagentInfo or GetTradeSkillReagentInfo,index,j)
+  local rname,_,qty=self:Call(craft and GetCraftReagentInfo or GetTradeSkillReagentInfo,index,j)
+  r.reagentNames=r.reagentNames or {}; r.reagentNames[#r.reagents+1]=self:Text(rname)
   local id=self:ItemID(self:Call(craft and GetCraftReagentItemLink or GetTradeSkillReagentItemLink,index,j))
   if not id then r.incomplete=true else r.reagents[#r.reagents+1]={id=id,qty=tonumber(qty) or 1} end
  end
@@ -156,23 +157,51 @@ function N:ProfitPanel()
  return f
 end
 
-function N:PlaceProfitPanel(reagents)
+-- 0.15.6: Forever draws its own profession window over the old one, so the old
+-- TradeSkillReagent buttons sit hidden underneath in another spot. Find the
+-- reagent row the player actually sees (a visible text holding the reagent's
+-- name) and go right under it, drawn just above it.
+local function visibleText(fs,name)
+ if not (fs and fs.GetObjectType and fs:GetObjectType()=='FontString') then return false end
+ local ok,t=pcall(fs.GetText,fs); if not ok or type(t)~='string' or (issecretvalue and issecretvalue(t)) then return false end
+ return t:find(name,1,true)~=nil and fs.IsVisible and fs:IsVisible()
+end
+function N:FindReagentRow(name)
+ if not self:Text(name) or type(UIParent)~='table' or not UIParent.GetChildren then return nil end
+ local best,classic
+ local seen=0
+ local function walk(f,depth)
+  if best or depth>14 or seen>20000 then return end
+  seen=seen+1
+  if not (f.IsVisible and f:IsVisible()) then return end
+  if f.GetRegions then
+   for _,r in ipairs({f:GetRegions()}) do
+    if visibleText(r,name) then
+     local fname=f.GetName and f:GetName()
+     if type(fname)=='string' and fname:match('^TradeSkillReagent%d') then classic=classic or f else best=f; return end
+    end
+   end
+  end
+  if f.GetChildren then for _,c in ipairs({f:GetChildren()}) do walk(c,depth+1); if best then return end end end
+ end
+ for _,c in ipairs({UIParent:GetChildren()}) do walk(c,1); if best then break end end
+ return best or classic
+end
+
+function N:PlaceProfitPanel(lastName)
  local f=self.profitPanel; if not f then return end
  local host=self:ProfitHost(); f:ClearAllPoints()
- -- Ride on the profession window so it layers and hides with it.
- if host and f.GetParent and f:GetParent()~=host then f:SetParent(host) end
- if host and host.GetFrameLevel and f.SetFrameLevel then f:SetFrameLevel((host:GetFrameLevel() or 1)+20) end
- local last=reagents and reagents>0 and rawget(_G,'TradeSkillReagent'..math.min(8,reagents))
- local ok=type(last)=='table' and last.IsShown and self:Call(last.IsShown,last)
- -- Only trust the reagent button if it sits on the right (detail) side.
- if ok and host and host.GetLeft and last.GetLeft then
-  local hl,hw,ll=self:Call(host.GetLeft,host),self:Call(host.GetWidth,host),self:Call(last.GetLeft,last)
-  if hl and hw and ll and ll<hl+hw*0.35 then ok=false end
+ if f.GetParent and f:GetParent()~=UIParent then f:SetParent(UIParent) end
+ local row=lastName and self:FindReagentRow(lastName)
+ local over=row or host
+ if over and over.GetFrameStrata then
+  f:SetFrameStrata(over:GetFrameStrata() or 'MEDIUM')
+  f:SetFrameLevel(math.min(9000,(over:GetFrameLevel() or 1)+20))
  end
- if ok then f:SetPoint('TOPLEFT',last,'BOTTOMLEFT',0,-8)
+ if row then f:SetPoint('TOPLEFT',row,'BOTTOMLEFT',0,-8)
  elseif host then f:SetPoint('BOTTOMLEFT',host,'BOTTOM',-40,110)
  else f:SetPoint('CENTER',UIParent,'CENTER',250,-150) end
- f.placedOn=host
+ f.placedOn=host; f.placedFor=lastName; f.placedRow=row
 end
 
 -- Coins as icons the way the game shows money; plain text if not available.
@@ -191,7 +220,14 @@ function N:UpdateNativeDetail(index)
  local e=self:CraftProfit(r)
  self.nativeDetail=e
  if not e then f:Hide(); return end
- self:PlaceProfitPanel(#r.reagents)
+ -- Find the row again only when the recipe changes (or it wasn't found yet).
+ local last=r.reagents[#r.reagents]
+ local lastName=last and ((r.reagentNames and r.reagentNames[#r.reagents]) or self:Call(GetItemInfo,last.id))
+ local key=tostring(r.name)..'|'..tostring(lastName)
+ local t=(GetTime and GetTime()) or 0
+ if f.placedKey~=key or not f.placedRow or not f:IsShown() or t-(f.placedAt or 0)>2 then
+  self:PlaceProfitPanel(lastName); f.placedKey=key; f.placedAt=t
+ end
  local W,G='|cffffffff','|cffaaaaaa'
  if e.cost then f.cost:SetText('Cost: '..W..self:CoinText(e.cost)..'|r')
  else f.cost:SetText('Cost: '..G..'no price for '..tostring(e.missing[1])..'|r') end

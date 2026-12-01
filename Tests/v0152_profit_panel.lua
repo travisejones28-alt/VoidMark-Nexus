@@ -23,7 +23,7 @@ test('0.15.2 Profit box: own frame on any profession window, Cost and Profit aft
  eq(f.cost.text,'Cost: |cffffffff1g 7s|r')
  eq(f.profit.text,'Profit after AH: |cffffffff83s 0c|r')
  eq(f.anchor[2],TradeSkillFrame)
- TradeSkillReagent3=widget(); TradeSkillReagent3:Show(); N:UpdateNativeDetail(); eq(f.anchor[2],TradeSkillReagent3); TradeSkillReagent3=nil; N:UpdateNativeDetail()
+
  -- Loss shows red with a minus.
  t[5764]=10000; N:UpdateNativeDetail()
  eq(f.profit.text,'Profit after AH: |cffff5050-12s 0c|r')
@@ -39,5 +39,30 @@ test('0.15.2 Profit box: own frame on any profession window, Cost and Profit aft
  sel=2; N:UpdateNativeDetail(); assert(f.shown)
  for _,fn in ipairs(N.handlers.TRADE_SKILL_CLOSE) do fn() end; assert(not f.shown,'closed hides')
  N.Price=price; N.tradeSkillOpen=nil; TradeSkillFrame=nil
+ for _,k in ipairs({'GetTradeSkillSelectionIndex','GetTradeSkillInfo','GetTradeSkillItemLink','GetTradeSkillNumMade','GetTradeSkillNumReagents','GetTradeSkillReagentInfo','GetTradeSkillReagentItemLink'}) do _G[k]=nil end
+end)
+test('0.15.6 Profit text goes under the reagent row the player sees, not the hidden old one',function()
+ local price=N.Price
+ N.Price=function(_,id) return ({[1]=100,[2]=200,[3]=5000})[id] and {unit=({[1]=100,[2]=200,[3]=5000})[id],at=N:Now()} or nil end
+ TradeSkillFrame=widget(); TradeSkillFrame:Show()
+ GetTradeSkillSelectionIndex=function() return 1 end
+ GetTradeSkillInfo=function() return 'Major Mana Potion','easy' end
+ GetTradeSkillItemLink=function() return '|Hitem:3::|h[x]|h' end
+ GetTradeSkillNumMade=function() return 1,1 end
+ GetTradeSkillNumReagents=function() return 2 end
+ local names={'Dreamfoil','Crystal Vial'}
+ GetTradeSkillReagentInfo=function(_,j) return names[j],nil,1 end
+ GetTradeSkillReagentItemLink=function(_,j) return '|Hitem:'..j..'::|h[x]|h' end
+ local function text(t) local fs=widget(); fs.GetObjectType=function() return 'FontString' end; fs.text=t; fs.IsVisible=function() return true end; return fs end
+ local function frame(name,regions,children) local w=widget(); w.IsVisible=function() return true end; w.GetName=function() return name end
+  w.GetRegions=function() return unpack(regions or {}) end; w.GetChildren=function() return unpack(children or {}) end; return w end
+ local old=frame('TradeSkillReagent2',{text('Crystal Vial')})
+ local seen=frame(nil,{text('0/1 Crystal Vial')})
+ local oldParent=UIParent.GetChildren
+ UIParent.GetChildren=function() return frame('TradeSkillFrame',nil,{old}),frame(nil,nil,{frame(nil,nil,{seen})}) end
+ N.db.settings.nativeProfit=true; N.tradeSkillOpen=true
+ N:UpdateNativeDetail()
+ eq(N.profitPanel.anchor[2],seen)
+ UIParent.GetChildren=oldParent; N.Price=price; N.tradeSkillOpen=nil; TradeSkillFrame=nil; N.profitPanel.placedKey=nil
  for _,k in ipairs({'GetTradeSkillSelectionIndex','GetTradeSkillInfo','GetTradeSkillItemLink','GetTradeSkillNumMade','GetTradeSkillNumReagents','GetTradeSkillReagentInfo','GetTradeSkillReagentItemLink'}) do _G[k]=nil end
 end)
