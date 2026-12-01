@@ -143,27 +143,12 @@ function N:ProfitPanel()
  if self.profitPanel then return self.profitPanel end
  local f=CreateFrame('Frame','VoidMarkNexusProfitPanel',UIParent,BackdropTemplateMixin and 'BackdropTemplate' or nil)
  -- 0.15.4: Auctionator-style plain text (gold labels, coin icons), no box.
- f:SetSize(240,36); f:SetFrameStrata('HIGH'); f:SetClampedToScreen(true)
+ f:SetSize(240,36)
  f.cost=f:CreateFontString(nil,'OVERLAY','GameFontNormal'); f.cost:SetPoint('TOPLEFT',f,'TOPLEFT',0,0); f.cost:SetJustifyH('LEFT')
  f.profit=f:CreateFontString(nil,'OVERLAY','GameFontNormal'); f.profit:SetPoint('TOPLEFT',f.cost,'BOTTOMLEFT',0,-3); f.profit:SetJustifyH('LEFT')
- -- Drag to move; the spot is remembered next to the profession window.
- f:EnableMouse(true); f:SetMovable(true); f:RegisterForDrag('LeftButton')
- f:SetScript('OnDragStart',function(s) s:StartMoving() end)
- f:SetScript('OnDragStop',function(s)
-  s:StopMovingOrSizing()
-  local host=N:ProfitHost(); local hx,hy=host and host.GetLeft and host:GetLeft(),host and host:GetBottom()
-  local x,y=s:GetLeft(),s:GetBottom()
-  if hx and hy and x and y then N.db.settings.profitPanelPos={x-hx,y-hy}; N:PlaceProfitPanel() end
- end)
- f:SetScript('OnMouseUp',function(_,button) if button=='RightButton' then N.db.settings.profitPanelPos=nil; N:PlaceProfitPanel() end end)
- f:SetScript('OnEnter',function(s)
-  if not GameTooltip then return end
-  GameTooltip:SetOwner(s,'ANCHOR_RIGHT'); GameTooltip:AddLine('VoidMark Nexus profit')
-  GameTooltip:AddLine('Cost: materials at AH price (vendor price if cheaper).',1,1,1,true)
-  GameTooltip:AddLine('Profit after AH: sale price minus the AH cut, minus Cost.',1,1,1,true)
-  GameTooltip:AddLine('Drag to move. Right-click to reset.',.7,.7,.7,true); GameTooltip:Show()
- end)
- f:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end)
+ -- 0.15.5: fixed under the reagents; no dragging (it moved oddly) and no mouse,
+ -- so it never blocks clicks in the profession window.
+ f:EnableMouse(false)
  -- Selection can change without any hookable function on Forever's window,
  -- so check a few times a second while it is open.
  f:SetScript('OnUpdate',function(s,el) s.wait=(s.wait or 0)-(el or 0); if s.wait<=0 then s.wait=.25; N:Guard('native profit',function() N:UpdateNativeDetail() end) end end)
@@ -174,14 +159,18 @@ end
 function N:PlaceProfitPanel(reagents)
  local f=self.profitPanel; if not f then return end
  local host=self:ProfitHost(); f:ClearAllPoints()
- local pos=self.db.settings.profitPanelPos
+ -- Ride on the profession window so it layers and hides with it.
+ if host and f.GetParent and f:GetParent()~=host then f:SetParent(host) end
+ if host and host.GetFrameLevel and f.SetFrameLevel then f:SetFrameLevel((host:GetFrameLevel() or 1)+20) end
  local last=reagents and reagents>0 and rawget(_G,'TradeSkillReagent'..math.min(8,reagents))
- if host and type(pos)=='table' and self:Finite(pos[1],-3000,3000) and self:Finite(pos[2],-3000,3000) then
-  f:SetPoint('BOTTOMLEFT',host,'BOTTOMLEFT',pos[1],pos[2])
- elseif type(last)=='table' and last.IsShown and self:Call(last.IsShown,last) then
-  -- Default: right under the last reagent, like Auctionator.
-  f:SetPoint('TOPLEFT',last,'BOTTOMLEFT',0,-6)
- elseif host then f:SetPoint('BOTTOMRIGHT',host,'BOTTOMRIGHT',-150,80)
+ local ok=type(last)=='table' and last.IsShown and self:Call(last.IsShown,last)
+ -- Only trust the reagent button if it sits on the right (detail) side.
+ if ok and host and host.GetLeft and last.GetLeft then
+  local hl,hw,ll=self:Call(host.GetLeft,host),self:Call(host.GetWidth,host),self:Call(last.GetLeft,last)
+  if hl and hw and ll and ll<hl+hw*0.35 then ok=false end
+ end
+ if ok then f:SetPoint('TOPLEFT',last,'BOTTOMLEFT',0,-8)
+ elseif host then f:SetPoint('BOTTOMLEFT',host,'BOTTOM',-40,110)
  else f:SetPoint('CENTER',UIParent,'CENTER',250,-150) end
  f.placedOn=host
 end

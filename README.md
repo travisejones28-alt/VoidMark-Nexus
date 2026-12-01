@@ -31,6 +31,10 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
+## What changed in 0.15.5
+
+- Profit text is fixed in place under the reagents and moves with the profession window. Dragging is gone (it moved oddly); it no longer catches mouse clicks.
+
 ## What changed in 0.15.4
 
 - Profit in the profession window now looks like Auctionator's: no box, gold "Cost:" and "Profit after AH:" labels with coin icons, right under the reagents. Losses show red with a minus.
