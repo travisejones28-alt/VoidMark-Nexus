@@ -8,7 +8,7 @@ N.schema = 1
 do -- One source of truth: the TOC's Version line (the fallback must match it).
  local get=(C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
  local ok,v=pcall(type(get)=='function' and get or error,'VoidMarkNexus','Version')
- N.version=(ok and type(v)=='string' and v~='') and v or '0.15.8-beta'
+ N.version=(ok and type(v)=='string' and v~='') and v or '0.15.9-beta'
 end
 N.handlers, N.jobs, N.errors = {}, {}, {}
 function N:Now() return time() end
@@ -243,7 +243,7 @@ function N:Initialize()
  for _,k in ipairs({'characters','settings','prices','itemNames','plans','nodes','routes','sessions','wish','excluded','levelEvidence','trainers','recipeVendors','recipeFinds','spots','laps','routeHistory','sentMail','vendorPrices'}) do if type(d[k])~='table' then d[k]={} end end
  local defaults={native=true,learn=true,importedNodes=true,observedNodes=true,nodesVisible=true,routeVisible=true,minimapRoute=true,minimapAhead=3,stopRadius=60,learnSpots=true,stats=true,
  includeAlts=true,includeBanks=true,includeImports=false,includeStale=false,maxAge=86400,inventoryAge=604800,
- market=true,auctionator=false,manualFirst=false,deTooltips=true,cut=.05,deposit=0,failedAuctions=0,saleFraction=1,waste=0,
+ market=true,auctionator=true,manualFirst=false,deTooltips=true,cut=.05,deposit=0,failedAuctions=0,saleFraction=1,waste=0,
  speed=7,travel='Foot',mountDelay=0,gatherDelay=3,routeMinutes=20,nodeLimit=100,kind='all',target='',minimap=true,scale=1,arrowScale=1,mapIconSize=7,terrainLearn=true,manualStops=false,mapButton=true,tomtom=true,tomtomArrow=false,gameWaypoint=true,levelMode='Cheapest',includeSynced=true,levelResale=true,levelCraftValue=500,tooltipCounts=true}
  for k,v in pairs(defaults) do if type(d.settings[k])~=type(v) then d.settings[k]=v end end
  d.settings.hideArrowInCombat=nil; d.settings.minimapHideNear=nil -- retired in 0.6.1
@@ -258,6 +258,8 @@ function N:Initialize()
  if not d.settings.redesign05 then d.settings.redesign05=true; d.settings.terrainLearn=false end
  -- 0.11: zone loops use learned trails again, so record them again (once;
  -- /vmn terrain off still turns it off). Saved trails were never deleted.
+ -- 0.15.9: Auctionator is the main AH addon now; use its prices too (once; the setting can still turn it off).
+ if not d.settings.auctionator0159 then d.settings.auctionator0159=true; d.settings.auctionator=true end
  if not d.settings.terrain011 then d.settings.terrain011=true; d.settings.terrainLearn=true end
  if type(d.settings.terrainRouting)~='boolean' then d.settings.terrainRouting=true end
  d.schema=self.schema; d.account=d.account or ('VMN-'..tostring(self:Now())..'-'..tostring(math.random(100000,999999)))

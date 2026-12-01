@@ -285,7 +285,7 @@ function N:CreateUI()
  local s=function() return N.db.settings end
  local entries={
   {'tooltipCounts','Show my item counts in tooltips'},{'deTooltips','Show disenchant value in item tooltips (when Market is not installed)'},{'includeBanks','Count items in banks'},{'includeAlts','Count items on my other characters'},
-  {'includeSynced','Count the other account (sync)'},{'market','Use VoidMark Market prices'},{'manualFirst','Use my own prices first'},
+  {'includeSynced','Count the other account (sync)'},{'market','Use VoidMark Market prices'},{'auctionator','Use Auctionator prices (newest wins)'},{'manualFirst','Use my own prices first'},
   {'routeVisible','Show the route arrow'},{'manualStops','Wait for me at each stop'},{'nodesVisible','Show spawn spots on the world map'},
   {'minimapRoute','Show the route on the minimap'},{'minimap','Minimap button'},{'native','Keep the normal profession window'},
   {'learnSpots','Learn which spots are often empty'}}

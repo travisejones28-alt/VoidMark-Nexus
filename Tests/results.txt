@@ -271,4 +271,5 @@ PASS 0.14.7 Arrow: a saved spot off the screen falls back to the default spot
 PASS 0.14.8 Ore: Wowhead Forever mining spots are loaded
 PASS 0.14.9 Herbs: Wowhead Forever herb spots are loaded
 PASS 0.15.1 Profit: AH cut on the sale, vendor price for vendor materials
-PASS: 271 tests; Lua 5.1 / standard interpreter
+PASS 0.15.9 Prices: Auctionator is used too and the newest of Market and Auctionator wins
+PASS: 272 tests; Lua 5.1 / standard interpreter

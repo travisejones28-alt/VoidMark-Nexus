@@ -31,6 +31,10 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
+## What changed in 0.15.9
+
+- Prices use Auctionator too. Profit, crates, leveling and the rest take whichever is newer: VoidMark Market's price (its Auctionator scans, your searches, bank sync, Warpath feed) or Auctionator's own saved price. Auctionator only keeps the day, so Market wins on the same day. On by default; Settings: "Use Auctionator prices (newest wins)".
+
 ## What changed in 0.15.8
 
 - Removed Nexus's Cost / Profit text from the game's profession window (and the profit on each recipe row). Auctionator already shows To Craft and Profit there. Nexus > Professions > Profit is unchanged.

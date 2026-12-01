@@ -75,10 +75,17 @@ N.ShortMoney=function(_,n) return cash(n) end
 -- (Market's own scan or the one synced from the bank character), else Nexus' price.
 function N:BuyUnit(id)
  local api=VoidMarkMarket
+ local floor,at
  if self.db.settings.market and type(api)=='table' and api.db and type(api.PriceObservation)=='function' then
   local o=self:Call(api.PriceObservation,api,id)
-  if type(o)=='table' and self:Finite(o.floor,1,1e12) then return o.floor,o.at end
+  if type(o)=='table' and self:Finite(o.floor,1,1e12) then floor,at=o.floor,o.at end
  end
+ -- 0.15.9: Auctionator's lowest price when it saw the item on a later day.
+ if self.db.settings.auctionator and self.AuctionatorPrice then
+  local unit,aAt=self:AuctionatorPrice(id)
+  if unit and (not floor or (aAt and (not at or aAt>at))) then floor,at=unit,aAt end
+ end
+ if floor then return floor,at end
  local p=self:Price(id)
  if p and self:Finite(p.unit,1,1e12) then return p.unit,p.at end
  return nil

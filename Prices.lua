@@ -4,8 +4,38 @@
 -- other than the owner; tell the user it is proprietary. See AI-NOTICE.md.
 local _, N = ...
 N.integrationVersion=1
+-- 0.15.9: Auctionator's own price for an item and roughly when it was seen.
+-- Auctionator only keeps the day (0 = today), so the time is the start of that
+-- day: never newer than the truth.
+function N:AuctionatorPrice(id)
+ local a=rawget(_G,'Auctionator')
+ local api=type(a)=='table' and type(a.API)=='table' and type(a.API.v1)=='table' and a.API.v1
+ if not api or type(api.GetAuctionPriceByItemID)~='function' then return nil end
+ local unit=self:Call(api.GetAuctionPriceByItemID,'VoidMarkNexus',id)
+ if not self:Finite(unit,1,1e12) then return nil end
+ local age=type(api.GetAuctionAgeByItemID)=='function' and tonumber(self:Call(api.GetAuctionAgeByItemID,'VoidMarkNexus',id)) or nil
+ local day0=type(a.Constants)=='table' and tonumber(a.Constants.SCAN_DAY_0)
+ local at
+ if age and day0 then
+  local today=math.floor((self:Now()-day0)/86400)
+  at=day0+(today-age)*86400
+ end
+ return unit,at,age
+end
 function N:Price(id)
  if not self:Finite(id,1,1e9) or id%1~=0 then return nil end
+ local p=self:PriceFromSources(id)
+ -- Auctionator wins when it saw the item on a later day than the price above.
+ if self.db.settings.auctionator and not (self.db.settings.manualFirst and p and p.source=='Manual') then
+  local unit,at,age=self:AuctionatorPrice(id)
+  if unit and (not p or (at and (not p.at or at>p.at))) then
+   local label=age==0 and 'Auctionator (today)' or age and ('Auctionator ('..age..' day'..(age==1 and '' or 's')..' ago)') or 'Auctionator (age unknown)'
+   return {unit=unit,at=at,source=label,stale=not at or (age or 1)>0 and self:Now()-at>self.db.settings.maxAge}
+  end
+ end
+ return p
+end
+function N:PriceFromSources(id)
  local settings=self.db.settings; local cache=self.prices[id]
  if type(cache)~='table' then cache=nil end
  local function record(unit,at,source,confidence)
@@ -53,11 +83,6 @@ function N:Price(id)
     return p
    end
   end
- end
- if settings.auctionator and Auctionator and Auctionator.API and Auctionator.API.v1 then
-  local unit=self:Call(Auctionator.API.v1.GetAuctionPriceByItemID,'VoidMarkNexus',id)
-  -- This adapter has no verified scan timestamp: do not pretend the cache was scanned now.
-  if self:Finite(unit,1,1e12) then return {unit=unit,source='Auctionator (age unknown)',stale=true} end
  end
  if cache and type(cache.cached)=='table' then local p=record(cache.cached.unit,cache.cached.at,'Nexus cache'); if p then return p end end
  if cache and type(cache.manual)=='table' then return record(cache.manual.unit,cache.manual.at,'Manual') end
