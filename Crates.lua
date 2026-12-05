@@ -132,13 +132,37 @@ function N:CratePlans()
  return out,newest
 end
 
+-- 0.15.12: when the last full AH scan ran (Market's import of it, or Auctionator's
+-- own record). The header used to show the newest single price, so one item seen
+-- in a search a moment ago made the whole list read "scan 0m ago".
+function N:LastAHScanAt()
+ local best
+ local function take(t) t=tonumber(t); if t and t>0 and t<=self:Now()+60 and (not best or t>best) then best=t end end
+ local m=VoidMarkMarket
+ if self.db.settings.market and type(m)=='table' and m.db and type(m.NewestFullScanAt)=='function' then
+  take(self:Call(m.NewestFullScanAt,m))
+ end
+ if self.db.settings.auctionator then
+  local a=rawget(_G,'Auctionator'); local st=type(a)=='table' and type(a.SavedState)=='table' and a.SavedState
+  if st then take(st.TimeOfLastReplicateScan); take(st.TimeOfLastBrowseScan); take(st.TimeOfLastGetAllScan) end
+ end
+ return best
+end
+function N:CrateScanText(newest)
+ local scan=self:LastAHScanAt()
+ if not scan then return newest and ('Newest price seen '..self:Ago(newest)) or 'No AH scan yet' end
+ local t='Prices from the AH scan '..self:Ago(scan)
+ if newest and newest-scan>=60 then t=t..' (some from searches since)' end
+ return t
+end
+
 local COL={good={.3,.9,.3},white={1,1,1},muted={.65,.6,.72},accent={.78,.6,1},bad={1,.35,.35},gold={1,.82,0}}
 function N:RenderCrates(u)
  local plans,newest=self:CratePlans()
  local level=self:Call(UnitLevel,'player')
  local faction=self.character and self.character.faction
  local npc=faction=='Alliance' and 'Marcy Baker (Three Corners, Redridge)' or 'Dokimi (west of the Crossroads, Barrens)'
- u.crateInfo:SetText('Cheapest favor first. Prices from the AH scan '..(newest and self:Ago(newest) or '(no scan yet)')..'; costs include the silver crates pay back.\nTurn in to '..npc..'. Hover a crate for every bundle.')
+ u.crateInfo:SetText('Cheapest favor first. '..self:CrateScanText(newest)..'; costs include the silver crates pay back.\nTurn in to '..npc..'. Hover a crate for every bundle.')
  local rows={}
  for i,p in ipairs(plans) do
   local cr=p.crate

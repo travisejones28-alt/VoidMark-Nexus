@@ -31,6 +31,10 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
+## What changed in 0.15.12
+
+- Crates: the "Prices from the AH scan Xm ago" line now shows when the last full scan actually ran (Market's import of the Auctionator scan, or Auctionator's own record). It used to show the newest single price, so one item seen in a search a moment ago made it say "0m ago". If some prices are newer than the scan it adds "(some from searches since)".
+
 ## What changed in 0.15.11
 
 - Guide fixes from a full check against the recipe catalog: the alchemy 270-300 step named a recipe that does not exist ("Major Discolored Healing Potion"); it is now Elixir of Greater Defense to 295, then Major Mana Potion.
