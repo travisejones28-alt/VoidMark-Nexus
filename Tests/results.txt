@@ -275,4 +275,5 @@ PASS 0.15.10 Whole guide: what you hold is counted once across steps
 PASS 0.15.11 Guide: recipes no trainer teaches show vendor sources (Minor Mana Oil)
 PASS 0.15.11 Guide step names all exist in the recipe catalog
 PASS 0.15.12 Crates: header shows the last full AH scan, not the newest single price
-PASS: 277 tests; Lua 5.1 / standard interpreter
+PASS 0.16.0 Writs: names, cheapest rep first, craft vs buy, customer and waypoint data
+PASS: 278 tests; Lua 5.1 / standard interpreter

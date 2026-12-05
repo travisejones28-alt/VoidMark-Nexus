@@ -1,0 +1,51 @@
+local N,test,eq=...
+local function fire(ev,...) for _,fn in ipairs(N.handlers[ev] or {}) do fn(...) end end
+test('0.16.0 Writs: names, cheapest rep first, craft vs buy, customer and waypoint data',function()
+ eq(N:WritItemName("Craftsman's Writ: Blue Overalls"),'Blue Overalls')
+ eq(N:WritItemName("Craftsman's Writ - Dense Weightstone"),'Dense Weightstone')
+ eq(N:WritItemName('Blue Overalls'),nil)
+ assert(N.WRITS_KNOWN['crafted solid shot'].qty==200)
+ local old,oldA=VoidMarkMarket,Auctionator; Auctionator=nil
+ local now=time(); N.writNameCache=nil
+ local names={[90001]="Craftsman's Writ: Blue Overalls",[6263]='Blue Overalls',
+  [90002]="Craftsman's Writ: Shadow Oil",[3824]='Shadow Oil',[90003]="Craftsman's Writ: Gordok Ogre Suit"}
+ local prices={[90001]=500,[6263]=1500,[90002]=200,[3824]=100000,[90003]=50}
+ local market={}; for id,n in pairs(names) do market[id]={itemID=id,name=n} end
+ VoidMarkMarket={db={market=market},NewestFullScanAt=function() return now-300 end,
+  PriceObservation=function(_,id) local f=prices[id]; if f then return {floor=f,at=now-300} end end}
+ local plans=N:WritPlans()
+ local by={}; for _,p in ipairs(plans) do by[p.item]=p end
+ local bo=by['Blue Overalls']
+ eq(bo.tier,'Journeyman'); eq(bo.rep,75); eq(bo.total,2000); eq(bo.npc,'Alyce'); eq(bo.zone,'Arathi Highlands')
+ eq(bo.map,1417); assert(math.abs(bo.x-.34)<1e-9 and math.abs(bo.y-.232)<1e-9)
+ local so=by['Shadow Oil']; eq(so.total,100200); eq(so.rep,125)
+ eq(plans[1].item,'Blue Overalls')                     -- cheapest per rep among writs on the AH
+ local go=by['Gordok Ogre Suit']; assert(go.onAH and go.rep==nil and go.tier==nil,'unknown writ found from Market names')
+ -- A known recipe that's cheaper than buying wins.
+ local c=N.db.characters[N.characterID]; local profs=c.professions
+ c.professions={[197]={name='Alchemy',skill=200,recipes={x={name='Shadow Oil',learned=true,output=3824,reagents={{id=6263,qty=2}}}}}}
+ N.writNameCache=nil; plans=N:WritPlans(); for _,p in ipairs(plans) do by[p.item]=p end
+ eq(by['Shadow Oil'].how,'craft'); eq(by['Shadow Oil'].craft,3000); eq(by['Shadow Oil'].total,3200)
+ c.professions=profs
+ -- Render: rows, footer, click without AH points at the customer.
+ N:Show('Crates'); N.ui.crateWrits=true; N:Render()
+ local rows=N:RenderWrits(N.ui)
+ assert(rows[1].text:find("Craftsman's Writ: Blue Overalls",1,true),rows[1].text)
+ assert(rows[2].text:find('Alyce, Arathi Highlands 34.0, 23.2',1,true),rows[2].text)
+ local pointed; local oldP=N.PointToSource; N.PointToSource=function(_,name,src) pointed={name,src} end
+ rows[1].click(); eq(pointed[1],'Alyce'); eq(pointed[2].map,1417)
+ N.PointToSource=oldP
+ -- Turn-in teaches customer, place, rep and marks it done today.
+ GetTitleText=function() return "Craftsman's Writ: Gordok Ogre Suit" end
+ UnitName=function(u) if u=='npc' then return 'Knot Thimblejack' end return 'Priest' end
+ C_Map.GetMapInfo=function() return {name='Feralas'} end
+ fire('QUEST_COMPLETE'); fire('QUEST_TURNED_IN',99001)
+ fire('CHAT_MSG_COMBAT_FACTION_CHANGE','Reputation with Durotar Supply and Logistics increased by 200.')
+ local l=N.db.writs.learned['gordok ogre suit']
+ eq(l.npc,'Knot Thimblejack'); eq(l.rep,200); eq(l.tier,'Artisan'); eq(l.zone,'Feralas'); eq(l.map,1411)
+ N.writNameCache=nil; plans=N:WritPlans(); for _,p in ipairs(plans) do by[p.item]=p end
+ assert(by['Gordok Ogre Suit'].done and by['Gordok Ogre Suit'].rep==200)
+ UnitName=function() return 'Priest' end; GetTitleText=nil; C_Map.GetMapInfo=nil
+ N.ui.crateWrits=false; N.db.writs=nil
+ VoidMarkMarket,Auctionator=old,oldA
+end)

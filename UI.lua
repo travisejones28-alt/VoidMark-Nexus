@@ -249,7 +249,10 @@ function N:CreateUI()
  u.syncInfo=label(ch,'',14,-36,'GameFontHighlight'); u.syncInfo:SetWidth(W-28)
  -- Guides page: pick a guide; trainers, steps, vendors and materials below.
  -- Crates: cheapest Merchant's Favor (Crates.lua)
- u.crateToggle=button(u.pages.Crates,'Show rewards',14,-4,130,function() u.crateRewards=not u.crateRewards; u.offset=0 end)
+ u.crateToggle=button(u.pages.Crates,'Show rewards',14,-4,130,function() u.crateRewards=not u.crateRewards; u.crateWrits=false; u.offset=0 end)
+ -- 0.16.0: Craftsman's Writs (Writs.lua)
+ u.writToggle=button(u.pages.Crates,'Writs',150,-4,90,function() u.crateWrits=not u.crateWrits; u.crateRewards=false; u.offset=0 end)
+ u.writSearch=button(u.pages.Crates,'Search all',246,-4,100,function() N:SearchAllWrits() end)
  u.crateInfo=label(u.pages.Crates,'',14,-34,'GameFontHighlight'); u.crateInfo:SetWidth(W-28)
  local gp=u.pages.Guides
  u.guideKey=N.db.settings.guide
@@ -716,7 +719,9 @@ function N:Render()
  elseif u.tab=='Guides' then rows=self:RenderGuides(u)
  elseif u.tab=='Crates' then
   u.crateToggle:SetText(u.crateRewards and 'Show crates' or 'Show rewards')
-  rows=u.crateRewards and self:RenderFavorRewards(u) or self:RenderCrates(u)
+  u.writToggle:SetText(u.crateWrits and 'Crates' or 'Writs')
+  u.writSearch:SetShown(u.crateWrits and true or false)
+  rows=u.crateWrits and self:RenderWrits(u) or u.crateRewards and self:RenderFavorRewards(u) or self:RenderCrates(u)
  else
   for _,cb in ipairs(u.checks) do cb:SetChecked(cb.get()) end
   for _,fn in ipairs(u.adjusters or {}) do fn() end

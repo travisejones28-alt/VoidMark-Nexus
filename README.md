@@ -31,6 +31,12 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
+## What changed in 0.16.0
+
+- Crates > **Writs**: Craftsman's Writs ranked by cost per reputation from your latest AH scan. Each line shows the writ price, the item (buy it, craft it from a recipe one of your characters knows, or "you have"), reputation (Journeyman 75, Expert 125, Artisan 200) and the customer with zone and coordinates.
+- With the AH open, clicking a writ or its item searches it in Auctionator; **Search all** looks up every writ and item not already done today. Without the AH, clicking puts a waypoint on the customer (TomTom or map pin).
+- 119 known orders built in (conquestcapped.com, Dec 2026). Writs not on that list are picked up from Market's prices, and Nexus saves the customer, place and reputation when you turn one in. Orders turned in today are marked "done today".
+
 ## What changed in 0.15.12
 
 - Crates: the "Prices from the AH scan Xm ago" line now shows when the last full scan actually ran (Market's import of the Auctionator scan, or Auctionator's own record). It used to show the newest single price, so one item seen in a search a moment ago made it say "0m ago". If some prices are newer than the scan it adds "(some from searches since)".
