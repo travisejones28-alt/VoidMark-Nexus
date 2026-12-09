@@ -152,15 +152,63 @@ function N:WritBook()
  return w
 end
 
+local function realName(n) return type(n)=='string' and n~='' and not n:match('^Item %d+$') and n or nil end
+-- 0.16.1: Market saves almost every scanned item as "Item 264132" (the AH scan
+-- doesn't carry names), so writs and their items were never found by name and the
+-- page stayed empty. Names now come from the game's item cache; items the game
+-- hasn't loaded are asked for a few at a time while the Writs page is open, and
+-- kept in Nexus's saved names so it's instant next time.
+local nameQueue,nameQueued,nameAsked={}, {}, {}
+N.writNameLoad=N.writNameLoad or {asked=0,got=0}
+local function cachedName(id)
+ if C_Item and C_Item.IsItemDataCachedByID then
+  local ok,yes=pcall(C_Item.IsItemDataCachedByID,id)
+  if not (ok and yes) then return nil end
+  local get=C_Item.GetItemNameByID or GetItemInfo
+  local ok2,n=pcall(get,id); return ok2 and realName(n) or nil
+ end
+ return nil
+end
+function N:WritQueueName(id)
+ if nameQueued[id] or nameAsked[id] then return end
+ nameQueued[id]=true
+ -- Forever's own items (writs, crates) first.
+ if id>=240000 then table.insert(nameQueue,1,id) else nameQueue[#nameQueue+1]=id end
+end
+function N:WritNamesPending() return #nameQueue end
+-- Ask the game for a few item names (only while the Writs page is shown).
+function N:WritNameTick()
+ local u=self.ui
+ if not (u and u.crateWrits and u.frame and u.frame:IsShown()) or #nameQueue==0 then return end
+ if InCombatLockdown and InCombatLockdown() then return end
+ local load=C_Item and C_Item.RequestLoadItemDataByID
+ local sent=0
+ while sent<20 and #nameQueue>0 do
+  local id=table.remove(nameQueue,1); nameQueued[id]=nil
+  local n=cachedName(id)
+  if n then self.db.itemNames[id]=n; self.writNameCache=nil
+  elseif load and not nameAsked[id] then nameAsked[id]=true; self:Call(load,id); self.writNameLoad.asked=self.writNameLoad.asked+1; sent=sent+1 end
+ end
+end
+N:On('GET_ITEM_INFO_RECEIVED',function(id,success)
+ id=tonumber(id)
+ if not id or success==false or not nameAsked[id] then return end
+ local n=cachedName(id) or realName(GetItemInfo and N:Call(GetItemInfo,id))
+ if not n then return end
+ N.db.itemNames[id]=n; N.writNameCache=nil; N.writNameLoad.got=N.writNameLoad.got+1
+ local u=N.ui
+ if u and u.crateWrits and u.frame and u.frame:IsShown() then N:Later('writNames',function() N.dirty=true end) end
+end)
+
 -- Every item name Nexus can see with its item ID: Market's saved prices and names,
--- Nexus's own names. Returns {lower name = {id,name}}.
+-- Nexus's own names, the game's item cache. Returns {lower name = {id,name}}.
 function N:KnownItemNames()
  local c=self.writNameCache
  if c and self:Now()-c.at<30 then return c.names end
  local out={}
  local function add(id,name)
   id=tonumber(id)
-  if id and type(name)=='string' and name~='' and not name:match('^Item %d+$') then
+  if id and realName(name) then
    local k=name:lower(); if not out[k] then out[k]={id=id,name=name} end
   end
  end
@@ -168,10 +216,19 @@ function N:KnownItemNames()
  local m=VoidMarkMarket
  local db=type(m)=='table' and type(m.db)=='table' and m.db
  if db then
+  local mNames=type(db.itemNames)=='table' and db.itemNames or {}
   for _,e in pairs(type(db.market)=='table' and db.market or {}) do
-   if type(e)=='table' and (not e.itemSuffix or e.itemSuffix==0) then add(e.itemID,e.name) end
+   if type(e)=='table' and (not e.itemSuffix or e.itemSuffix==0) then
+    local id=tonumber(e.itemID)
+    local n=realName(e.name) or (id and (realName(self.db.itemNames[id]) or realName(mNames[id])))
+    if not n and id then
+     n=cachedName(id)
+     if n then self.db.itemNames[id]=n else self:WritQueueName(id) end
+    end
+    add(id,n)
+   end
   end
-  for id,n in pairs(type(db.itemNames)=='table' and db.itemNames or {}) do add(id,n) end
+  for id,n in pairs(mNames) do add(id,n) end
  end
  for _,c in pairs(self.db.characters or {}) do
   for _,where in ipairs({'bags','bank','mail'}) do
@@ -369,7 +426,12 @@ local COL={good={.3,.9,.3},white={1,1,1},muted={.65,.6,.72},accent={.78,.6,1},go
 function N:RenderWrits(u)
  local plans,newest=self:WritPlans()
  local ah=self:AHOpen()
- u.crateInfo:SetText('Cheapest reputation first. '..self:CrateScanText(newest)..'. Each order once a day; no profession needed.\n'..
+ if not self.writNameTicker and C_Timer and C_Timer.NewTicker then
+  self.writNameTicker=C_Timer.NewTicker(.5,function() N:Guard('writNames',function() N:WritNameTick() end) end)
+ end
+ local loading=self:WritNamesPending()
+ u.crateInfo:SetText('Cheapest reputation first. '..self:CrateScanText(newest)..'. Each order once a day; no profession needed.'..
+  (loading>0 and ('  Loading item names ('..loading..' left)...') or '')..'\n'..
   (ah and 'Click a writ or its item to search it in Auctionator; "Search all" looks up every one.' or 'Click a row to point at the customer. With the AH open, clicking searches it.'))
  local rows={}
  local cash=self.ShortMoney

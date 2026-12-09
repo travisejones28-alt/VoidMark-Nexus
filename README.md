@@ -31,6 +31,9 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
+## What changed in 0.16.1
+- Fix: the Writs page showed nothing useful. Market saves scanned items without names ("Item 264132"), so Nexus couldn't find any writ or the item it asks for. Nexus now gets names from the game: items the game hasn't loaded are fetched a few at a time while the Writs page is open ("Loading item names..."), and saved so the page is complete right away next time.
+
 ## What changed in 0.16.0
 
 - Crates > **Writs**: Craftsman's Writs ranked by cost per reputation from your latest AH scan. Each line shows the writ price, the item (buy it, craft it from a recipe one of your characters knows, or "you have"), reputation (Journeyman 75, Expert 125, Artisan 200) and the customer with zone and coordinates.

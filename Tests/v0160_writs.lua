@@ -49,3 +49,36 @@ test('0.16.0 Writs: names, cheapest rep first, craft vs buy, customer and waypoi
  N.ui.crateWrits=false; N.db.writs=nil
  VoidMarkMarket,Auctionator=old,oldA
 end)
+test('0.16.1 Writs: Market items saved as "Item 264132" get names from the game and the writ is priced',function()
+ local old,oldA,oldC=VoidMarkMarket,Auctionator,C_Item; Auctionator=nil
+ local now=time(); N.writNameCache=nil; N.db.writs=nil
+ local real={[264132]="Craftsman's Writ: Lifelike Mechanical Toad",[4401]='Lifelike Mechanical Toad'}
+ local cached,asked={}, {}
+ C_Item={IsItemDataCachedByID=function(id) return cached[id]==true end,
+  GetItemNameByID=function(id) if cached[id] then return real[id] end; error('uncached item read') end,
+  RequestLoadItemDataByID=function(id) asked[#asked+1]=id end}
+ local prices={[264132]=50,[4401]=159994}
+ VoidMarkMarket={db={market={[264132]={itemID=264132,itemSuffix=0,name='Item 264132'},[4401]={itemID=4401,itemSuffix=0,name='Item 4401'}},itemNames={}},
+  NewestFullScanAt=function() return now-60 end,
+  PriceObservation=function(_,id) local f=prices[id]; if f then return {floor=f,at=now-60} end end}
+ local function find() N.writNameCache=nil; for _,p in ipairs((N:WritPlans())) do if p.item=='Lifelike Mechanical Toad' then return p end end end
+ eq(find(),nil)                                          -- no names yet: not found (the old bug)
+ N:Show('Crates'); N.ui.crateWrits=true; N.ui.frame:Show()
+ N:WritNameTick()
+ assert(asked[1]==264132,'Forever writ asked for first: '..tostring(asked[1]))
+ assert(#asked==2)
+ -- The server answers.
+ cached[264132]=true; cached[4401]=true
+ for _,fn in ipairs(N.handlers.GET_ITEM_INFO_RECEIVED) do fn(264132,true); fn(4401,true) end
+ eq(N.db.itemNames[264132],"Craftsman's Writ: Lifelike Mechanical Toad")
+ local p=find(); assert(p,'writ found after names load')
+ eq(p.writUnit,50); eq(p.itemUnit,159994); eq(p.total,160044); eq(p.how,'buy'); assert(p.onAH)
+ local rows=N:RenderWrits(N.ui); local hit
+ for _,r in ipairs(rows) do if r.text:find('Lifelike Mechanical Toad',1,true) then hit=r.text; break end end
+ assert(hit,'toad writ row shown')
+ -- Names already in the game cache need no request.
+ N.db.itemNames[264132]=nil; N.db.itemNames[4401]=nil; asked={}
+ assert(find(),'cached names used directly'); eq(#asked,0)
+ N.ui.crateWrits=false; N.db.writs=nil; N.writNameCache=nil
+ VoidMarkMarket,Auctionator,C_Item=old,oldA,oldC
+end)
