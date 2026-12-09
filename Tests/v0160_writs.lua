@@ -82,3 +82,18 @@ test('0.16.1 Writs: Market items saved as "Item 264132" get names from the game 
  N.ui.crateWrits=false; N.db.writs=nil; N.writNameCache=nil
  VoidMarkMarket,Auctionator,C_Item=old,oldA,oldC
 end)
+test('0.16.2 clicking Writs / Show rewards switches the Crates page at once',function()
+ local old=VoidMarkMarket; VoidMarkMarket=nil; N.writNameCache=nil
+ N:Show('Crates'); N.ui.crateWrits=false; N.ui.crateRewards=false; N:Render()
+ N.dirty=false
+ N.ui.writToggle.scripts.OnClick()
+ assert(N.ui.crateWrits==true)
+ assert(N.ui.crateInfo.text:find('Cheapest reputation first',1,true),N.ui.crateInfo.text)
+ eq(N.ui.writToggle.text,'Crates')
+ N.ui.writToggle.scripts.OnClick()
+ assert(not N.ui.crateInfo.text:find('Cheapest reputation first',1,true),'back to crates')
+ eq(N.ui.writToggle.text,'Writs')
+ N.ui.crateToggle.scripts.OnClick(); eq(N.ui.crateToggle.text,'Show crates')
+ N.ui.crateToggle.scripts.OnClick(); eq(N.ui.crateToggle.text,'Show rewards')
+ VoidMarkMarket=old
+end)

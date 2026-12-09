@@ -249,9 +249,10 @@ function N:CreateUI()
  u.syncInfo=label(ch,'',14,-36,'GameFontHighlight'); u.syncInfo:SetWidth(W-28)
  -- Guides page: pick a guide; trainers, steps, vendors and materials below.
  -- Crates: cheapest Merchant's Favor (Crates.lua)
- u.crateToggle=button(u.pages.Crates,'Show rewards',14,-4,130,function() u.crateRewards=not u.crateRewards; u.crateWrits=false; u.offset=0 end)
+ u.crateToggle=button(u.pages.Crates,'Show rewards',14,-4,130,function() u.crateRewards=not u.crateRewards; u.crateWrits=false; u.offset=0; N.dirty=true; N:Render() end)
  -- 0.16.0: Craftsman's Writs (Writs.lua)
- u.writToggle=button(u.pages.Crates,'Writs',150,-4,90,function() u.crateWrits=not u.crateWrits; u.crateRewards=false; u.offset=0 end)
+ -- 0.16.2: both toggles redraw at once (they used to wait for some other refresh).
+ u.writToggle=button(u.pages.Crates,'Writs',150,-4,90,function() u.crateWrits=not u.crateWrits; u.crateRewards=false; u.offset=0; N.dirty=true; N:Render() end)
  u.writSearch=button(u.pages.Crates,'Search all',246,-4,100,function() N:SearchAllWrits() end)
  u.crateInfo=label(u.pages.Crates,'',14,-34,'GameFontHighlight'); u.crateInfo:SetWidth(W-28)
  local gp=u.pages.Guides
