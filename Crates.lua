@@ -198,6 +198,10 @@ function N:RenderCrates(u)
   rows[#rows+1]={text=text,color=color,item=cr.id,tip=tipFn,nowrap=true}
   if detail then rows[#rows+1]={text=detail,color=COL.muted,item=cr.id,tip=tipFn,noIcon=true} end
  end
+ -- 0.16.3 one-time camp quests (Dec 8 2026 hotfix added You're Hired! and Special Deliveries).
+ rows[#rows+1]={text=' ',color=COL.muted}
+ rows[#rows+1]={text='One-time bonuses: Shipping Label (first crate or writ) 50 favor + 2000 rep  |  You\'re Hired! (3 more crates) 25 favor + 3000 rep + Sealed Journeyman Writ  |  Special Deliveries (3 writs) 30 favor + 4000 rep',
+  color=COL.gold}
  -- Reputation instead of favor: any EMPTY crate + a Forged Delivery Receipt (15 favor, Friendly) = 50 reputation.
  local cheap,cheapUnit
  for _,p in ipairs(plans) do if p.crateUnit and (not cheapUnit or p.crateUnit<cheapUnit) then cheap,cheapUnit=p,p.crateUnit end end
@@ -235,6 +239,12 @@ N.FAVOR_OTHER={
  {name='Packmule Treat (Minimule pet)',favor=1500,need='Revered'},
  {name='Reins of the Pack Kodo (mount)',favor=6000,need='Exalted, level 60, Journeyman Riding'},
 }
+-- 0.16.3: since the Dec 8 2026 hotfix a reputation recipe needs the character level of
+-- its profession tier (Apprentice 5, Journeyman 10, Expert 20, Artisan 35).
+function N:FavorRecipeLevel(skill)
+ skill=tonumber(skill) or 0
+ return skill<75 and 5 or skill<150 and 10 or skill<225 and 20 or 35
+end
 function N:FavorCost(profession,skill)
  for _,b in ipairs(self.FAVOR_BANDS[profession] or {}) do if (tonumber(skill) or 0)<=b[1] then return b[2] end end
 end
@@ -249,7 +259,7 @@ function N:FavorRecipes(profession,faction)
   if name and kind=='V' and vendors[source] and not seen[name] then
    seen[name]=true
    local sk=tonumber(skill) or 0
-   out[#out+1]={name=name,skill=sk,item=tonumber(item),favor=self:FavorCost(profession,sk),vendor=source}
+   out[#out+1]={name=name,skill=sk,item=tonumber(item),favor=self:FavorCost(profession,sk),vendor=source,level=self:FavorRecipeLevel(sk)}
   end
  end
  table.sort(out,function(a,b) if a.skill~=b.skill then return a.skill<b.skill end return a.name<b.name end)
@@ -269,6 +279,7 @@ function N:RenderFavorRewards(u)
  u.crateInfo:SetText('What Merchant\'s Favor buys, priced in gold at today\'s cheapest crate'..
   (plan and (' ('..plan.crate.name..', '..cash(per)..' per favor)') or '')..'. Recipes shown are for your professions; known ones are hidden.')
  local rows={}
+ local level=self:Call(UnitLevel,'player')
  rows[#rows+1]={text='Other rewards',color=COL.gold}
  for _,r in ipairs(self.FAVOR_OTHER) do
   rows[#rows+1]={text=string.format('%s  |  %d favor  |  %s  |  needs %s',r.name,r.favor,gold(r.favor),r.need),color=COL.white}
@@ -286,8 +297,9 @@ function N:RenderFavorRewards(u)
    for _,r in ipairs(list) do
     if not known[r.name:lower()] then
      shown=shown+1; any=true
-     local can=(tonumber(p.skill) or 0)>=r.skill
-     rows[#rows+1]={text=string.format('%s (%d)  |  %s favor  |  %s',r.name,r.skill,r.favor and tostring(r.favor) or '?',r.favor and gold(r.favor) or ''),
+     local lowLevel=level and r.level and r.level>level
+     local can=(tonumber(p.skill) or 0)>=r.skill and not lowLevel
+     rows[#rows+1]={text=string.format('%s (%d)  |  %s favor  |  %s%s',r.name,r.skill,r.favor and tostring(r.favor) or '?',r.favor and gold(r.favor) or '',lowLevel and ('  |  needs level '..r.level) or ''),
       color=can and COL.white or COL.muted,item=r.item,itemName=r.name}
     end
    end
@@ -295,6 +307,6 @@ function N:RenderFavorRewards(u)
   end
  end
  if not any and not next(c.professions or {}) then rows[#rows+1]={text='Open your profession windows once so Nexus knows your professions.',color=COL.muted} end
- u.footer:SetText('Recipe favor prices follow the vendors\' skill bands (Wowhead). Grey: above your skill.')
+ u.footer:SetText('Recipe favor prices follow the vendors\' skill bands (Wowhead). Grey: above your skill or level. Dec 8: these recipes now cost ~25% fewer reagents - reopen the profession window to refresh.')
  return rows
 end

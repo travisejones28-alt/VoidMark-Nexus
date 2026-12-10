@@ -37,6 +37,7 @@ test('0.14 Crates: cheapest bundle, crate price, favor and cost per favor from M
  assert(rows[1].text:find('Apprentice Herbs  -  2s 34c per favor',1,true),rows[1].text)
  assert(rows[2].text:find('20 Silverleaf  |  5 favor  |  costs 11s 70c (incl. crate 7s 20c)',1,true),rows[2].text)
  assert(rows[#rows].text:find('Forged Delivery Receipt',1,true),'reputation tip')
+ local sawHired=false; for _,r in ipairs(rows) do if r.text:find("You're Hired!",1,true) then sawHired=true end end; assert(sawHired,'one-time quests row')
  assert(N.ui.crateInfo:GetText():find('Dokimi',1,true),'Horde hand-in NPC')
  VoidMarkMarket=old
 end)

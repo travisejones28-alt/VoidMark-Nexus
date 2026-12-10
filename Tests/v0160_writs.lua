@@ -16,9 +16,9 @@ test('0.16.0 Writs: names, cheapest rep first, craft vs buy, customer and waypoi
  local plans=N:WritPlans()
  local by={}; for _,p in ipairs(plans) do by[p.item]=p end
  local bo=by['Blue Overalls']
- eq(bo.tier,'Journeyman'); eq(bo.rep,75); eq(bo.total,2000); eq(bo.npc,'Alyce'); eq(bo.zone,'Arathi Highlands')
+ eq(bo.tier,'Journeyman'); eq(bo.rep,175); eq(bo.total,2000); eq(bo.npc,'Alyce'); eq(bo.zone,'Arathi Highlands')
  eq(bo.map,1417); assert(math.abs(bo.x-.34)<1e-9 and math.abs(bo.y-.232)<1e-9)
- local so=by['Shadow Oil']; eq(so.total,100200); eq(so.rep,125)
+ local so=by['Shadow Oil']; eq(so.total,100200); eq(so.rep,225)
  eq(plans[1].item,'Blue Overalls')                     -- cheapest per rep among writs on the AH
  local go=by['Gordok Ogre Suit']; assert(go.onAH and go.rep==nil and go.tier==nil,'unknown writ found from Market names')
  -- A known recipe that's cheaper than buying wins.
@@ -40,11 +40,11 @@ test('0.16.0 Writs: names, cheapest rep first, craft vs buy, customer and waypoi
  UnitName=function(u) if u=='npc' then return 'Knot Thimblejack' end return 'Priest' end
  C_Map.GetMapInfo=function() return {name='Feralas'} end
  fire('QUEST_COMPLETE'); fire('QUEST_TURNED_IN',99001)
- fire('CHAT_MSG_COMBAT_FACTION_CHANGE','Reputation with Durotar Supply and Logistics increased by 200.')
+ fire('CHAT_MSG_COMBAT_FACTION_CHANGE','Reputation with Durotar Supply and Logistics increased by 300.')
  local l=N.db.writs.learned['gordok ogre suit']
- eq(l.npc,'Knot Thimblejack'); eq(l.rep,200); eq(l.tier,'Artisan'); eq(l.zone,'Feralas'); eq(l.map,1411)
+ eq(l.npc,'Knot Thimblejack'); eq(l.rep,300); eq(l.tier,'Artisan'); eq(l.zone,'Feralas'); eq(l.map,1411)
  N.writNameCache=nil; plans=N:WritPlans(); for _,p in ipairs(plans) do by[p.item]=p end
- assert(by['Gordok Ogre Suit'].done and by['Gordok Ogre Suit'].rep==200)
+ assert(by['Gordok Ogre Suit'].done and by['Gordok Ogre Suit'].rep==300)
  UnitName=function() return 'Priest' end; GetTitleText=nil; C_Map.GetMapInfo=nil
  N.ui.crateWrits=false; N.db.writs=nil
  VoidMarkMarket,Auctionator=old,oldA
@@ -96,4 +96,25 @@ test('0.16.2 clicking Writs / Show rewards switches the Crates page at once',fun
  N.ui.crateToggle.scripts.OnClick(); eq(N.ui.crateToggle.text,'Show crates')
  N.ui.crateToggle.scripts.OnClick(); eq(N.ui.crateToggle.text,'Show rewards')
  VoidMarkMarket=old
+end)
+test('0.16.3 Writs after the Dec 8 hotfix: new rep, one-time per character, Special Deliveries count, old daily turn-ins ignored',function()
+ eq(N.WRIT_REP.Journeyman,175); eq(N.WRIT_REP.Expert,225); eq(N.WRIT_REP.Artisan,300)
+ eq(N.WRIT_LEVEL.Expert,20); eq(N.WRIT_LEVEL.Artisan,35)
+ N.db.writs=nil
+ local map=N:WritDoneMap()
+ map['blue overalls']=N.WRIT_ONCE_SINCE-86400            -- a daily turn-in before the hotfix
+ eq(N:WritsDoneSinceHotfix(),0)
+ map['shadow oil']=time(); map['heavy quiver']=time()
+ eq(N:WritsDoneSinceHotfix(),2)
+ -- Old learned rep (75, pre-hotfix) is replaced by the new tier value.
+ N:WritBook().learned['blue overalls']={rep=75,at=N.WRIT_ONCE_SINCE-86400}
+ local by={}; N.writNameCache=nil; for _,p in ipairs((N:WritPlans())) do by[p.item]=p end
+ eq(by['Blue Overalls'].rep,175); assert(not by['Blue Overalls'].done,'pre-hotfix daily is not done')
+ assert(by['Shadow Oil'].done,'post-hotfix turn-in is done for good')
+ -- Another character has its own list.
+ local cid=N.characterID; N.characterID='Other-Realm'
+ eq(N:WritsDoneSinceHotfix(),0)
+ N.characterID=cid
+ -- Diplomat 330 still reads as Artisan, 192 as Journeyman.
+ N.db.writs=nil
 end)

@@ -5,13 +5,18 @@
 local _, N = ...
 -- 0.16.0 Craftsman's Writs: the cheapest supply-faction reputation from the latest
 -- AH prices. A writ ("Craftsman's Writ: Blue Overalls") asks for one item, taken to
--- that order's own customer somewhere in the world. Each named order once a day.
+-- that order's own customer somewhere in the world. 0.16.3 (Dec 8 2026 hotfix): each
+-- named order is now ONCE PER CHARACTER (was daily), with more reputation and coin.
 -- Known orders below (customer, zone, coordinates where published) come from the
 -- conquestcapped.com WoW Forever writs guide (Dec 2026). Anything else is found from
 -- Market's saved prices and your bags, and Nexus learns the customer, place and
 -- reputation when you turn a writ in.
-N.WRIT_REP={Journeyman=75,Expert=125,Artisan=200}
-N.WRIT_COIN={Journeyman='22-45s',Expert='50-90s',Artisan='~75s'}
+N.WRIT_REP={Journeyman=175,Expert=225,Artisan=300}            -- Dec 8 2026 (was 75/125/200)
+N.WRIT_COIN={Journeyman='up to 1g',Expert='up to 2g 50s',Artisan='up to 6g'}
+N.WRIT_LEVEL={Journeyman=10,Expert=20,Artisan=35}             -- Dec 8 2026: Expert 20, Artisan 35
+-- Writs turned in after the Dec 8 2026 hotfix are one-time and count toward Special Deliveries.
+N.WRIT_ONCE_SINCE=time and time({year=2026,month=12,day=8,hour=10}) or 0
+N.WRIT_SPECIAL_NEED=3
 local J,E,A='Journeyman','Expert','Artisan'
 -- {required item, tier, customer, zone, x, y, quantity}
 local KNOWN={
@@ -274,11 +279,29 @@ function N:WritCraftCost(itemID,name,qty)
  return best,who
 end
 
-local function doneToday(at,now)
- if not at then return false end
- local left=C_DateAndTime and C_DateAndTime.GetSecondsUntilDailyReset and N:Call(C_DateAndTime.GetSecondsUntilDailyReset)
- if not N:Finite(left,0,86400) then return now-at<20*3600 end
- return at>now-(86400-left)
+-- 0.16.3: writs are one-time per character. Done = the game says the quest is complete,
+-- or this character turned it in after the Dec 8 hotfix (older daily turn-ins don't count).
+local function writDone(entry,at)
+ local q=entry and entry.questID
+ if q and C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted then
+  local ok,v=pcall(C_QuestLog.IsQuestFlaggedCompleted,q)
+  if ok and v then return true end
+ end
+ return type(at)=='number' and at>=N.WRIT_ONCE_SINCE
+end
+-- This character's done map (db.writs.doneBy[characterID][key] = time).
+function N:WritDoneMap()
+ local book=self:WritBook()
+ if type(book.doneBy)~='table' then book.doneBy={} end
+ local cid=self.characterID or '?'
+ if type(book.doneBy[cid])~='table' then book.doneBy[cid]={} end
+ return book.doneBy[cid]
+end
+-- Writs this character fulfilled since the hotfix (Special Deliveries counts them).
+function N:WritsDoneSinceHotfix()
+ local n=0
+ for _,at in pairs(self:WritDoneMap()) do if type(at)=='number' and at>=self.WRIT_ONCE_SINCE then n=n+1 end end
+ return n
 end
 
 -- One plan per order: writ and item prices, craft cost, reputation, customer.
@@ -298,12 +321,13 @@ function N:WritPlans()
   end
  end
  local out,newest={},nil
- local now=self:Now()
+ local doneMap=self:WritDoneMap()
  for key,o in pairs(orders) do
   local known=o.known or {}
   local learned=book.learned[key] or {}
   local tier=known.tier or learned.tier
-  local rep=learned.rep or (tier and self.WRIT_REP[tier])
+  -- Rep learned before the Dec 8 hotfix is the old daily value; use the new table then.
+  local rep=(learned.rep and (learned.at or 0)>=self.WRIT_ONCE_SINCE and learned.rep) or (tier and self.WRIT_REP[tier]) or learned.rep
   local qty=known.qty or learned.qty or 1
   local itemEntry=names[key]
   local itemID=itemEntry and itemEntry.id
@@ -326,7 +350,8 @@ function N:WritPlans()
   out[#out+1]={key=key,item=o.item,writName="Craftsman's Writ: "..o.item,writID=o.writID,itemID=itemID,qty=qty,tier=tier,rep=rep,
    writUnit=writUnit,itemUnit=itemUnit,craft=craft,crafter=crafter,haveWrit=haveWrit,haveItem=haveItem,
    itemCost=itemCost,how=how,writCost=writCost,total=total,perRep=(total and rep) and total/rep or nil,
-   npc=npc,zone=zone,x=x,y=y,map=map,learned=learned.npc~=nil,done=doneToday(book.done[key],now),onAH=writUnit~=nil}
+   npc=npc,zone=zone,x=x,y=y,map=map,learned=learned.npc~=nil,done=writDone(learned,doneMap[key]),onAH=writUnit~=nil,
+   level=tier and self.WRIT_LEVEL[tier]}
  end
  table.sort(out,function(a,b)
   -- Writs you can actually get (hold one, or it's on the AH) first; then cheapest per rep.
@@ -404,7 +429,7 @@ N:On('QUEST_TURNED_IN',function(questID)
  local old=book.learned[key] or {}
  for k,v in pairs(p.rec) do old[k]=v end
  old.at=N:Now(); old.questID=tonumber(questID) or old.questID
- book.learned[key]=old; book.done[key]=N:Now()
+ book.learned[key]=old; book.done[key]=N:Now(); N:WritDoneMap()[key]=N:Now()
  p.turnedIn=N:Now(); N.dirty=true
 end)
 N:On('CHAT_MSG_COMBAT_FACTION_CHANGE',function(msg)
@@ -416,8 +441,8 @@ N:On('CHAT_MSG_COMBAT_FACTION_CHANGE',function(msg)
  local e=N:WritBook().learned[p.rec.item:lower()]
  if e then
   e.rep=n
-  -- Diplomat adds 10%: 83/138/220 still read as the tier.
-  e.tier=e.tier or (n<=90 and 'Journeyman' or n<=150 and 'Expert' or 'Artisan')
+  -- 0.16.3 (Dec 8 rates 175/225/300; Diplomat +10% = 192/247/330).
+  e.tier=e.tier or (n<=200 and 'Journeyman' or n<=260 and 'Expert' or 'Artisan')
  end
  pending=nil
 end)
@@ -430,7 +455,8 @@ function N:RenderWrits(u)
   self.writNameTicker=C_Timer.NewTicker(.5,function() N:Guard('writNames',function() N:WritNameTick() end) end)
  end
  local loading=self:WritNamesPending()
- u.crateInfo:SetText('Cheapest reputation first. '..self:CrateScanText(newest)..'. Each order once a day; no profession needed.'..
+ local level=self:Call(UnitLevel,'player')
+ u.crateInfo:SetText('Cheapest reputation first. '..self:CrateScanText(newest)..'. Each order once per character; no profession needed.'..
   (loading>0 and ('  Loading item names ('..loading..' left)...') or '')..'\n'..
   (ah and 'Click a writ or its item to search it in Auctionator; "Search all" looks up every one.' or 'Click a row to point at the customer. With the AH open, clicking searches it.'))
  local rows={}
@@ -453,7 +479,8 @@ function N:RenderWrits(u)
    local writ=p.haveWrit>0 and ('you have the writ') or (p.writUnit and ('writ '..cash(nil,p.writUnit)) or 'writ not on AH')
    local where=(p.npc or 'customer ?')..(p.zone and (', '..p.zone) or '')..(p.x and string.format(' %.1f, %.1f',p.x*100,p.y*100) or '')
    local detail=string.format('      %d %s  |  %s  |  %s  |  %s  |  %s',p.qty,p.item,rep,writ,how,where)
-   if p.done then detail=detail..'  |  done today' end
+   if p.done then detail=detail..'  |  done' end
+   if p.level and level and p.level>level and not p.done then detail=detail..'  |  needs level '..p.level; color=COL.muted end
    local tip=function(tt)
     tt:AddLine(' ')
     tt:AddLine(plan.writName,1,.82,0)
@@ -463,7 +490,8 @@ function N:RenderWrits(u)
     tt:AddLine('Item: '..plan.qty..' '..plan.item..'  '..(plan.itemUnit and (cash(nil,plan.itemUnit)..' each on AH') or 'not on the AH')..(plan.haveItem>0 and ('  - you have '..plan.haveItem) or ''),.85,.85,.85,true)
     if plan.craft then tt:AddLine('Craft: '..cash(nil,plan.craft)..' in materials'..(plan.crafter and (' ('..plan.crafter..' knows it)') or ''),.85,.85,.85) end
     tt:AddLine('Customer: '..where..(plan.learned and ' (saved at your turn-in)' or ''),.8,.6,1,true)
-    if plan.done then tt:AddLine('Already turned in today: this order resets at the daily reset.',1,.5,.5,true) end
+    if plan.level then tt:AddLine('Needs level '..plan.level,.8,.8,.8) end
+    if plan.done then tt:AddLine('Already done on this character: writs are one-time since the Dec 8 hotfix.',1,.5,.5,true) end
     tt:AddLine(ah and 'Click: search in Auctionator' or 'Click: point at the customer',.6,.6,.6)
    end
    rows[#rows+1]={text=text,color=color,item=p.writID or p.itemID,tip=tip,nowrap=true,
@@ -472,10 +500,14 @@ function N:RenderWrits(u)
     click=function() if self:AHOpen() then self:SearchAH(plan.item) else self:PointToWrit(plan) end end}
   end
  end
+ local sd=math.min(self.WRIT_SPECIAL_NEED,self:WritsDoneSinceHotfix())
+ rows[#rows+1]={text=' ',color=COL.muted}
+ rows[#rows+1]={text=string.format('Special Deliveries (one-time): %d/%d writs since the Dec 8 hotfix  -  4000 rep, 30 favor, a Sealed Writ of your choice',sd,self.WRIT_SPECIAL_NEED),
+  color=sd>=self.WRIT_SPECIAL_NEED and COL.good or COL.accent}
  if hiddenNone>0 then
   rows[#rows+1]={text=' ',color=COL.muted}
   rows[#rows+1]={text=hiddenNone..' more known orders are not on the AH and not priced. "Search all" with the AH open checks them.',color=COL.accent}
  end
- u.footer:SetText('Writ list: conquestcapped.com (Dec 2026) + what you turn in. Rep shown without Diplomat.')
+ u.footer:SetText('Writ list: conquestcapped.com (Dec 2026) + what you turn in. Rep shown without Diplomat (Dec 8 rates).')
  return rows
 end

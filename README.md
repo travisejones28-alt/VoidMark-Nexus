@@ -31,6 +31,15 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
+## What changed in 0.16.3 (Dec 8-9 2026 Forever hotfixes)
+- Writs: reputation is now 175 / 225 / 300 (was 75 / 125 / 200) and coin up to 1g / 2g 50s / 6g. Cost per rep re-sorted on the new values.
+- Writs are one-time per character now (not daily). A writ you turned in after the hotfix stays marked "done" on that character; old daily turn-ins no longer count. Expert writs need level 20, Artisan 35.
+- Writs page shows your Special Deliveries progress (3 writs since the hotfix: 4000 rep, 30 favor, Sealed Writ of your choice).
+- Fix: a 175-200 rep turn-in was being saved as Artisan under the old rule; tier is now read from the new rates (Diplomat included).
+- Crates page lists the one-time camp quests: Shipping Label, You're Hired! (3 more crates: 25 favor, 3000 rep, Sealed Journeyman Writ) and Special Deliveries.
+- Favor rewards: recipes show "needs level X" for their profession tier (5 / 10 / 20 / 35). Reagent cuts (about 25% fewer) show up once you reopen the profession window.
+- Unchanged and still correct: favor per crate (5/10/15/20 gathered, 10/20/30/40 crafted), recipe favor prices, Forged Delivery Receipt 15 favor.
+
 ## What changed in 0.16.2
 - Fix: clicking Writs (or Show rewards) on the Crates page did nothing until something else refreshed the window. The page now switches right away.
 
