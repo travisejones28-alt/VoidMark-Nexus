@@ -31,6 +31,10 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
+## What changed in 0.16.4
+- Writs page: new character button (next to Search all). Pick whose writs to show; each name lists how many writs it has done. "Hide done writs" in the same menu hides the ones that character already turned in.
+- On login Nexus records which writs that character has completed (from the game's quest history where it can read it, plus every turn-in it sees), so you can check any character from any other.
+
 ## What changed in 0.16.3 (Dec 8-9 2026 Forever hotfixes)
 - Writs: reputation is now 175 / 225 / 300 (was 75 / 125 / 200) and coin up to 1g / 2g 50s / 6g. Cost per rep re-sorted on the new values.
 - Writs are one-time per character now (not daily). A writ you turned in after the hotfix stays marked "done" on that character; old daily turn-ins no longer count. Expert writs need level 20, Artisan 35.

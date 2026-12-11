@@ -281,31 +281,39 @@ end
 
 -- 0.16.3: writs are one-time per character. Done = the game says the quest is complete,
 -- or this character turned it in after the Dec 8 hotfix (older daily turn-ins don't count).
-local function writDone(entry,at)
+local function writDone(entry,at,live)
  local q=entry and entry.questID
- if q and C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted then
+ if live and q and C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted then
   local ok,v=pcall(C_QuestLog.IsQuestFlaggedCompleted,q)
   if ok and v then return true end
  end
  return type(at)=='number' and at>=N.WRIT_ONCE_SINCE
 end
--- This character's done map (db.writs.doneBy[characterID][key] = time).
-function N:WritDoneMap()
+-- A character's done map (db.writs.doneBy[characterID][key] = time); default: logged-in character.
+function N:WritDoneMap(cid)
  local book=self:WritBook()
  if type(book.doneBy)~='table' then book.doneBy={} end
- local cid=self.characterID or '?'
+ cid=cid or self.characterID or '?'
  if type(book.doneBy[cid])~='table' then book.doneBy[cid]={} end
  return book.doneBy[cid]
 end
 -- Writs this character fulfilled since the hotfix (Special Deliveries counts them).
-function N:WritsDoneSinceHotfix()
+function N:WritsDoneSinceHotfix(cid)
  local n=0
- for _,at in pairs(self:WritDoneMap()) do if type(at)=='number' and at>=self.WRIT_ONCE_SINCE then n=n+1 end end
+ for _,at in pairs(self:WritDoneMap(cid)) do if type(at)=='number' and at>=self.WRIT_ONCE_SINCE then n=n+1 end end
  return n
 end
 
 -- One plan per order: writ and item prices, craft cost, reputation, customer.
-function N:WritPlans()
+-- 0.16.4: whose writs the page shows (saved; default the logged-in character).
+function N:WritCharacter()
+ local cid=self.db.settings.writChar
+ if cid and type(self.db.characters)=='table' and type(self.db.characters[cid])=='table' then return cid end
+ return self.characterID
+end
+function N:WritPlans(cid)
+ cid=cid or self.characterID
+ local live=cid==self.characterID
  local names=self:KnownItemNames()
  local book=self:WritBook()
  local stock=self.characterID and self:Stock(self.characterID) or {}
@@ -321,7 +329,7 @@ function N:WritPlans()
   end
  end
  local out,newest={},nil
- local doneMap=self:WritDoneMap()
+ local doneMap=self:WritDoneMap(cid)
  for key,o in pairs(orders) do
   local known=o.known or {}
   local learned=book.learned[key] or {}
@@ -350,7 +358,7 @@ function N:WritPlans()
   out[#out+1]={key=key,item=o.item,writName="Craftsman's Writ: "..o.item,writID=o.writID,itemID=itemID,qty=qty,tier=tier,rep=rep,
    writUnit=writUnit,itemUnit=itemUnit,craft=craft,crafter=crafter,haveWrit=haveWrit,haveItem=haveItem,
    itemCost=itemCost,how=how,writCost=writCost,total=total,perRep=(total and rep) and total/rep or nil,
-   npc=npc,zone=zone,x=x,y=y,map=map,learned=learned.npc~=nil,done=writDone(learned,doneMap[key]),onAH=writUnit~=nil,
+   npc=npc,zone=zone,x=x,y=y,map=map,learned=learned.npc~=nil,done=writDone(learned,doneMap[key],live),onAH=writUnit~=nil,
    level=tier and self.WRIT_LEVEL[tier]}
  end
  table.sort(out,function(a,b)
@@ -406,6 +414,44 @@ function N:PointToWrit(p)
  self:Print((p.npc or 'Customer unknown')..(p.zone and (', '..p.zone) or '')..': no position yet. Nexus saves it when you turn this writ in.')
 end
 
+-- 0.16.4: on login, note which writs this character has completed (so its list can be
+-- read on any character) and its level. Uses the quest IDs Nexus has learned, plus the
+-- game's completed-quest list where it can read quest titles.
+function N:SnapshotWritsDone()
+ local cid=self.characterID; if not cid then return end
+ local c=self.db.characters and self.db.characters[cid]
+ local lvl=self:Call(UnitLevel,'player'); if type(c)=='table' and self:Finite(lvl,1,100) then c.level=lvl end
+ local book=self:WritBook(); local map=self:WritDoneMap(cid)
+ local isDone=C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
+ local function mark(key) if not (type(map[key])=='number' and map[key]>=self.WRIT_ONCE_SINCE) then map[key]=math.max(self.WRIT_ONCE_SINCE,self:Now()) end end
+ if isDone then
+  for key,e in pairs(book.learned) do
+   if type(e)=='table' and e.questID then local ok,v=pcall(isDone,e.questID); if ok and v then mark(key) end end
+  end
+ end
+ local getAll=rawget(_G,'GetQuestsCompleted')
+ local title=C_QuestLog and C_QuestLog.GetTitleForQuestID or (C_QuestLog and C_QuestLog.GetQuestInfo)
+ if type(getAll)=='function' and type(title)=='function' then
+  local ok,done=pcall(getAll)
+  if ok and type(done)=='table' then
+   for k,v in pairs(done) do
+    local q=(v==true and tonumber(k)) or tonumber(v)
+    if q then
+     local okT,t=pcall(title,q)
+     local item=okT and self:WritItemName(t)
+     if item then
+      local key=item:lower(); mark(key)
+      book.learned[key]=book.learned[key] or {item=item}
+      book.learned[key].questID=book.learned[key].questID or q
+     end
+    end
+   end
+  end
+ end
+end
+N:On('PLAYER_ENTERING_WORLD',function() N:Guard('writSnapshot',function() N:SnapshotWritsDone() end) end)
+N:On('PLAYER_LEVEL_UP',function(l) local c=N.character; if type(c)=='table' and tonumber(l) then c.level=tonumber(l) end end)
+
 -- Learn the customer, place and reputation when a writ is turned in.
 local pending
 N:On('QUEST_COMPLETE',function()
@@ -449,24 +495,28 @@ end)
 
 local COL={good={.3,.9,.3},white={1,1,1},muted={.65,.6,.72},accent={.78,.6,1},gold={1,.82,0}}
 function N:RenderWrits(u)
- local plans,newest=self:WritPlans()
+ local cid=self:WritCharacter()
+ local who=self.db.characters and self.db.characters[cid] or {}
+ local hideDone=self.db.settings.writHideDone and true or false
+ local plans,newest=self:WritPlans(cid)
  local ah=self:AHOpen()
  if not self.writNameTicker and C_Timer and C_Timer.NewTicker then
   self.writNameTicker=C_Timer.NewTicker(.5,function() N:Guard('writNames',function() N:WritNameTick() end) end)
  end
  local loading=self:WritNamesPending()
- local level=self:Call(UnitLevel,'player')
- u.crateInfo:SetText('Cheapest reputation first. '..self:CrateScanText(newest)..'. Each order once per character; no profession needed.'..
+ local level=cid==self.characterID and self:Call(UnitLevel,'player') or who.level
+ u.crateInfo:SetText('Cheapest reputation first. '..self:CrateScanText(newest)..'. Showing '..(who.name or '?')..(hideDone and ' (done hidden)' or '')..'. Each order once per character.'..
   (loading>0 and ('  Loading item names ('..loading..' left)...') or '')..'\n'..
   (ah and 'Click a writ or its item to search it in Auctionator; "Search all" looks up every one.' or 'Click a row to point at the customer. With the AH open, clicking searches it.'))
  local rows={}
  local cash=self.ShortMoney
  local firstShown=false
- local hiddenNone=0
+ local hiddenNone,hiddenDone=0,0
  for _,p in ipairs(plans) do
   local plan=p
   local available=p.haveWrit>0 or p.onAH
-  if not available and not p.total then hiddenNone=hiddenNone+1 else
+  if hideDone and p.done then hiddenDone=hiddenDone+1
+  elseif not available and not p.total then hiddenNone=hiddenNone+1 else
    local text,color
    local rep=p.rep and (p.rep..' rep') or 'rep ?'
    if p.perRep then text=string.format('%s  -  %s per rep',p.writName,cash(nil,p.perRep))
@@ -500,7 +550,8 @@ function N:RenderWrits(u)
     click=function() if self:AHOpen() then self:SearchAH(plan.item) else self:PointToWrit(plan) end end}
   end
  end
- local sd=math.min(self.WRIT_SPECIAL_NEED,self:WritsDoneSinceHotfix())
+ if hiddenDone>0 then rows[#rows+1]={text=hiddenDone..' writs this character already did are hidden.',color=COL.muted} end
+ local sd=math.min(self.WRIT_SPECIAL_NEED,self:WritsDoneSinceHotfix(cid))
  rows[#rows+1]={text=' ',color=COL.muted}
  rows[#rows+1]={text=string.format('Special Deliveries (one-time): %d/%d writs since the Dec 8 hotfix  -  4000 rep, 30 favor, a Sealed Writ of your choice',sd,self.WRIT_SPECIAL_NEED),
   color=sd>=self.WRIT_SPECIAL_NEED and COL.good or COL.accent}

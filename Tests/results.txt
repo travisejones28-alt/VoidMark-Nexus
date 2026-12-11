@@ -279,4 +279,5 @@ PASS 0.16.0 Writs: names, cheapest rep first, craft vs buy, customer and waypoin
 PASS 0.16.1 Writs: Market items saved as "Item 264132" get names from the game and the writ is priced
 PASS 0.16.2 clicking Writs / Show rewards switches the Crates page at once
 PASS 0.16.3 Writs after the Dec 8 hotfix: new rep, one-time per character, Special Deliveries count, old daily turn-ins ignored
-PASS: 281 tests; Lua 5.1 / standard interpreter
+PASS 0.16.4 Writs: pick a character, hide its done writs, login snapshot of completed writ quests
+PASS: 282 tests; Lua 5.1 / standard interpreter

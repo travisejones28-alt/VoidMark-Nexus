@@ -254,6 +254,24 @@ function N:CreateUI()
  -- 0.16.2: both toggles redraw at once (they used to wait for some other refresh).
  u.writToggle=button(u.pages.Crates,'Writs',150,-4,90,function() u.crateWrits=not u.crateWrits; u.crateRewards=false; u.offset=0; N.dirty=true; N:Render() end)
  u.writSearch=button(u.pages.Crates,'Search all',246,-4,100,function() N:SearchAllWrits() end)
+ -- 0.16.4: whose writs to show, and hide the ones that character already did.
+ u.writChar=button(u.pages.Crates,'Character',352,-4,114,function()
+  if N.menu and N.menu:IsShown() then return N.menu:Hide() end
+  local hide=N.db.settings.writHideDone
+  local choices={{label=hide and 'Show done writs' or 'Hide done writs',value='__hide'}}
+  local list={}
+  for id,c in pairs(N.db.characters or {}) do if type(c)=='table' and c.name then list[#list+1]={id=id,c=c} end end
+  table.sort(list,function(x,y) return x.c.name<y.c.name end)
+  for _,e in ipairs(list) do
+   local n=N:WritsDoneSinceHotfix(e.id)
+   choices[#choices+1]={label=e.c.name..(e.id==N.characterID and ' (you)' or '')..'  - '..n..' done',value=e.id}
+  end
+  N:Choice(u.writChar,choices,function(v)
+   if v=='__hide' then N.db.settings.writHideDone=not hide or nil else N.db.settings.writChar=(v~=N.characterID) and v or nil end
+   u.offset=0; N.dirty=true; N:Render()
+  end)
+ end)
+ hint(u.writChar,'Character','Pick whose writs to show, or hide the writs that character already turned in.')
  u.crateInfo=label(u.pages.Crates,'',14,-34,'GameFontHighlight'); u.crateInfo:SetWidth(W-28)
  local gp=u.pages.Guides
  u.guideKey=N.db.settings.guide
@@ -722,6 +740,12 @@ function N:Render()
   u.crateToggle:SetText(u.crateRewards and 'Show crates' or 'Show rewards')
   u.writToggle:SetText(u.crateWrits and 'Crates' or 'Writs')
   u.writSearch:SetShown(u.crateWrits and true or false)
+ u.writChar:SetShown(u.crateWrits and true or false)
+ if u.crateWrits then
+  local wc=N.db.characters and N.db.characters[N:WritCharacter()]
+  local short=wc and wc.name and (wc.name:match('(%S+)$') or wc.name) or 'Character'
+  u.writChar:SetText(short..(N.db.settings.writHideDone and ' (hide)' or ''))
+ end
   rows=u.crateWrits and self:RenderWrits(u) or u.crateRewards and self:RenderFavorRewards(u) or self:RenderCrates(u)
  else
   for _,cb in ipairs(u.checks) do cb:SetChecked(cb.get()) end

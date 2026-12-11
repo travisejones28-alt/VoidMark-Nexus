@@ -118,3 +118,42 @@ test('0.16.3 Writs after the Dec 8 hotfix: new rep, one-time per character, Spec
  -- Diplomat 330 still reads as Artisan, 192 as Journeyman.
  N.db.writs=nil
 end)
+test('0.16.4 Writs: pick a character, hide its done writs, login snapshot of completed writ quests',function()
+ local old,oldA=VoidMarkMarket,Auctionator; Auctionator=nil
+ local now=time(); N.writNameCache=nil; N.db.writs=nil
+ local names={[90001]="Craftsman's Writ: Blue Overalls",[6263]='Blue Overalls',[90002]="Craftsman's Writ: Shadow Oil",[3824]='Shadow Oil'}
+ local prices={[90001]=500,[6263]=1500,[90002]=200,[3824]=900}
+ local market={}; for id,n in pairs(names) do market[id]={itemID=id,name=n} end
+ VoidMarkMarket={db={market=market},NewestFullScanAt=function() return now-60 end,
+  PriceObservation=function(_,id) local f=prices[id]; if f then return {floor=f,at=now-60} end end}
+ -- An alt did Shadow Oil after the hotfix; you did Blue Overalls.
+ local me=N.characterID; local alt='Acct2/Realm/Voidmark Kitty'
+ N.db.characters[alt]={name='Voidmark Kitty',realm='Realm',account='Acct2',faction=N.character.faction,level=30}
+ N:WritDoneMap(me)['blue overalls']=now; N:WritDoneMap(alt)['shadow oil']=now
+ N:Show('Crates'); N.ui.crateWrits=true; N:Render()
+ local function has(rows,s) for _,r in ipairs(rows) do if r.text:find(s,1,true) then return true end end end
+ local rows=N:RenderWrits(N.ui)
+ assert(has(rows,'Blue Overalls') and has(rows,'Shadow Oil'),'both shown')
+ N.db.settings.writHideDone=true
+ rows=N:RenderWrits(N.ui)
+ assert(not has(rows,"Writ: Blue Overalls") and has(rows,'Shadow Oil'),'your done writ hidden')
+ assert(has(rows,'already did are hidden'),'hidden note')
+ N.db.settings.writChar=alt
+ rows=N:RenderWrits(N.ui)
+ assert(has(rows,"Writ: Blue Overalls") and not has(rows,'Writ: Shadow Oil'),'alt view hides the alt\'s done writ')
+ assert(N.ui.crateInfo:GetText():find('Voidmark Kitty',1,true),'header names the character')
+ N:Render(); eq(N.ui.writChar:GetText(),'Kitty (hide)')
+ -- Login snapshot reads completed writ quests by title.
+ N.db.settings.writChar=nil; N.db.settings.writHideDone=nil; N.db.writs=nil
+ local oldG,oldQ=GetQuestsCompleted,C_QuestLog
+ GetQuestsCompleted=function() return {[88001]=true,[100]=true} end
+ C_QuestLog={IsQuestFlaggedCompleted=function(q) return q==88001 end,
+  GetTitleForQuestID=function(q) return q==88001 and "Craftsman's Writ: Shadow Oil" or 'Some quest' end}
+ N:SnapshotWritsDone()
+ assert(N:WritDoneMap(me)['shadow oil'],'snapshot marks the completed writ')
+ eq(N.db.writs.learned['shadow oil'].questID,88001)
+ eq(N:WritsDoneSinceHotfix(me),1)
+ GetQuestsCompleted,C_QuestLog=oldG,oldQ
+ N.db.characters[alt]=nil; N.db.writs=nil; N.ui.crateWrits=false
+ VoidMarkMarket,Auctionator=old,oldA
+end)
