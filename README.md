@@ -31,6 +31,10 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
+## What changed in 0.16.5 (Dec 11 2026 Forever consumable hotfix)
+- `/vmn need alch` 260-300 list: 10 Sungrass and 10 Blindweed (was 20 each). Superior Mana Potion now takes 1 of each.
+- Recipe costs and profit use the reagents the game shows, so the cheaper elixirs, flasks and potions (and Crystal Vial in place of Imbued Vial) show up once each alchemist reopens the Alchemy window. Until then that character's saved recipes still list the old counts.
+
 ## What changed in 0.16.4
 - Writs page: new character button (next to Search all). Pick whose writs to show; each name lists how many writs it has done. "Hide done writs" in the same menu hides the ones that character already turned in.
 - On login Nexus records which writs that character has completed (from the game's quest history where it can read it, plus every turn-in it sees), so you can check any character from any other.

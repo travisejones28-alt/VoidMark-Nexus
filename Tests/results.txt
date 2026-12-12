@@ -280,4 +280,5 @@ PASS 0.16.1 Writs: Market items saved as "Item 264132" get names from the game a
 PASS 0.16.2 clicking Writs / Show rewards switches the Crates page at once
 PASS 0.16.3 Writs after the Dec 8 hotfix: new rep, one-time per character, Special Deliveries count, old daily turn-ins ignored
 PASS 0.16.4 Writs: pick a character, hide its done writs, login snapshot of completed writ quests
-PASS: 282 tests; Lua 5.1 / standard interpreter
+PASS 0.16.5 Alchemy need list uses the Dec 11 Superior Mana Potion cost (1 Sungrass + 1 Blindweed)
+PASS: 283 tests; Lua 5.1 / standard interpreter

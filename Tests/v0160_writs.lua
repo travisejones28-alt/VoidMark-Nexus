@@ -157,3 +157,9 @@ test('0.16.4 Writs: pick a character, hide its done writs, login snapshot of com
  N.db.characters[alt]=nil; N.db.writs=nil; N.ui.crateWrits=false
  VoidMarkMarket,Auctionator=old,oldA
 end)
+
+test('0.16.5 Alchemy need list uses the Dec 11 Superior Mana Potion cost (1 Sungrass + 1 Blindweed)',function()
+ local step=N.NEED_PRESETS.alch.steps[4]; eq(step[1],'260-300')
+ local want={}; for _,row in ipairs(step[2]) do want[row[2]]=row[1] end
+ eq(want['Sungrass'],10); eq(want['Blindweed'],10); eq(want['Crystal Vial'],43)
+end)

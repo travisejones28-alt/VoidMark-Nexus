@@ -265,11 +265,13 @@ N.NEED_PRESETS={
 }
 N.NEED_PRESETS.leatherworking=N.NEED_PRESETS.lw
 -- Alchemy 1-300 (Wowhead Forever guide, "to be safe" counts).
+-- Dec 11 2026 Forever hotfix: Superior Mana Potion is 1 Sungrass + 1 Blindweed (was 2 + 2),
+-- so the 10 potions at 260-270 need 10 of each.
 N.NEED_PRESETS.alch={name='Alchemy',steps={
  {'1-120',{{55,'Silverleaf'},{81,'Peacebloom'},{44,'Mageroyal'},{56,'Earthroot'},{60,'Briarthorn'},{125,'Empty Vial'}}},
  {'120-225',{{43,'Mageroyal'},{98,'Stranglekelp'},{41,'Kingsblood'},{31,'Goldthorn'},{21,"Khadgar's Whisker"},{45,'Empty Vial'},{72,'Leaded Vial'}}},
  {'225-260',{{4,'Iron Bar'},{1,'Black Vitriol'},{4,'Purple Lotus'},{4,'Firebloom'},{25,'Goldthorn'},{25,"Khadgar's Whisker"},{25,'Leaded Vial'},{26,"Arthas' Tears"},{26,'Crystal Vial'}}},
- {'260-300',{{20,'Sungrass'},{20,'Blindweed'},{33,'Plaguebloom'},{33,'Murloc Eye'},{43,'Crystal Vial'}}}}}
+ {'260-300',{{10,'Sungrass'},{10,'Blindweed'},{33,'Plaguebloom'},{33,'Murloc Eye'},{43,'Crystal Vial'}}}}}
 N.NEED_PRESETS.alchemy=N.NEED_PRESETS.alch
 -- Cooking 1-300 (Wowhead Forever guide). Third name = alternative; either counts.
 N.NEED_PRESETS.cook={name='Cooking',steps={
