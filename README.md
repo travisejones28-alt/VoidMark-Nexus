@@ -31,6 +31,9 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
+## What changed in 0.16.6
+- Fixed "sync: Transfer.lua:12: script ran too long". Sync packed every character's bags, bank and recipes in one go on every hello (every minute and after each bag change), which runs past the game's time limit with many alts. Now the packed data is kept and only rebuilt after something changes (or every 5 minutes), and building or reading it is spread over several frames. Nothing about what is synced changed.
+
 ## What changed in 0.16.5 (Dec 11 2026 Forever consumable hotfix)
 - `/vmn need alch` 260-300 list: 10 Sungrass and 10 Blindweed (was 20 each). Superior Mana Potion now takes 1 of each.
 - Recipe costs and profit use the reagents the game shows, so the cheaper elixirs, flasks and potions (and Crystal Vial in place of Imbued Vial) show up once each alchemist reopens the Alchemy window. Until then that character's saved recipes still list the old counts.

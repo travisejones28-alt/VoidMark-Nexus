@@ -176,6 +176,7 @@ function N:SyncSections()
  for cid,o in pairs(self.db.characters) do
   if cid~=self.characterID and not o.imported and not o.synced and type(o.name)=='string' then
    local a=self:CleanImported(o);a.account=self.db.account;a.imported=nil;a.synced=nil;alts[#alts+1]=a
+   self:Step(200)
   end
  end
  table.sort(alts,function(a,b) return a.name<b.name end)
@@ -187,14 +188,37 @@ function N:SyncSections()
  return out
 end
 
+-- 0.16.6: the encoded sections are kept and rebuilt only after something
+-- changed (SyncSoon marks them dirty) or every 5 minutes, and a rebuild runs a
+-- slice per frame. Encoding every character on every hello is what tripped
+-- "script ran too long" with many alts.
+local SECTIONS_MAX_AGE=300
+function N:WithSyncSections(cb)
+ local now=GetTime and GetTime() or 0
+ local s=self.syncSections
+ if s and not self.syncDirty and now-(self.syncSectionsAt or now)<SECTIONS_MAX_AGE then return cb(s) end
+ self.syncWaiters=self.syncWaiters or {}
+ self.syncWaiters[#self.syncWaiters+1]=cb
+ if self.syncBuilding then return end
+ self.syncBuilding=true;self.syncDirty=false
+ self:RunSliced(function() return N:SyncSections() end,function(ok,res)
+  N.syncBuilding=false
+  local waiters=N.syncWaiters or {};N.syncWaiters={}
+  if not ok then return N:Error('sync',res) end
+  N.syncSections,N.syncSectionsAt=res,GetTime and GetTime() or 0
+  for _,f in ipairs(waiters) do N:Guard('sync',f,res) end
+ end)
+end
+
 function N:SyncHello(peer)
  if not self.db.sync.peers[peer] or not self:PeerMaybeOnline(peer) then return end
- local s=self:SyncSections();self.syncSections=s
- self:SyncNote(peer,'hello')
- self:SendSync(peer,'H:'..self.db.account..':'..s.id.hash..':'..s.inv.hash..':'..s.prof.hash)
- self:SendSync(peer,'A:'..s.alts.hash)
- -- Separate message: older versions ignore it and never ask for 'recipes'.
- self:SendSync(peer,'F:'..s.recipes.hash)
+ self:WithSyncSections(function(s)
+  self:SyncNote(peer,'hello')
+  self:SendSync(peer,'H:'..self.db.account..':'..s.id.hash..':'..s.inv.hash..':'..s.prof.hash)
+  self:SendSync(peer,'A:'..s.alts.hash)
+  -- Separate message: older versions ignore it and never ask for 'recipes'.
+  self:SendSync(peer,'F:'..s.recipes.hash)
+ end)
 end
 function N:SyncAll()
  for peer in pairs(self.db.sync.peers) do self:SyncHello(peer) end
@@ -203,6 +227,7 @@ end
 -- after things settle, at most once every 15s (only changed parts are sent).
 local SOON,MIN_GAP=5,15
 function N:SyncSoon()
+ self.syncDirty=true
  if not next(self.db.sync and self.db.sync.peers or {}) then return end
  if self.syncPending then return end
  self.syncPending=true
@@ -237,7 +262,9 @@ function N:SyncConnected(peer)
 end
 
 function N:SendSection(peer,key)
- local s=self.syncSections or self:SyncSections();self.syncSections=s
+ self:WithSyncSections(function(s) N:SendSectionNow(peer,key,s) end)
+end
+function N:SendSectionNow(peer,key,s)
  local raw=s[key] and s[key].raw;if not raw then return end
  raw=escape(raw)
  local n=math.ceil(#raw/CHUNK);if n>MAX_CHUNKS then return self:Print('Sync data too large to send.') end
@@ -400,10 +427,11 @@ function N:SyncReceive(prefix,msg,channel,sender)
   state.expect={id=idh,inv=invh,prof=profh}
   if #want>0 then self:SendSync(peer,'Q:'..table.concat(want,',')) end
   if kind=='H:' then
-   local s=self:SyncSections();self.syncSections=s
-   self:SendSync(peer,'R:'..self.db.account..':'..s.id.hash..':'..s.inv.hash..':'..s.prof.hash)
-   self:SendSync(peer,'A:'..s.alts.hash)
-   self:SendSync(peer,'F:'..s.recipes.hash)
+   self:WithSyncSections(function(s)
+    N:SendSync(peer,'R:'..N.db.account..':'..s.id.hash..':'..s.inv.hash..':'..s.prof.hash)
+    N:SendSync(peer,'A:'..s.alts.hash)
+    N:SendSync(peer,'F:'..s.recipes.hash)
+   end)
   end
  elseif kind=='F:' then
   local h=msg:match('^F:([%w%-]+)$')
@@ -431,13 +459,17 @@ function N:SyncReceive(prefix,msg,channel,sender)
   if buf.got==n then
    state[key]=nil
    local raw=unescape(table.concat(buf.parts))
-   local ok,data=pcall(self.Decode,self,raw)
-   if not ok or type(data)~='table' then return self:Print('Ignored damaged sync data from '..peer..'.') end
-   if key=='alts' then self:ApplyAlts(peer,data) elseif key=='recipes' then
-    local n,err=self:MergeRecipeSources(data); if not n then return self:Print('Ignored invalid recipe sync: '..tostring(err)) end
-   else self:ApplySync(peer,key,data) end
-   local known=self.syncHashes[peer] or {};self.syncHashes[peer]=known
-   known[key]=hash(raw)
+   -- 0.16.6: big sections are read a slice per frame (see RunSliced).
+   self:RunSliced(function() return N:Decode(raw) end,function(ok,data)
+    if not ok or type(data)~='table' then return N:Print('Ignored damaged sync data from '..peer..'.') end
+    N:Guard('sync',function()
+     if key=='alts' then N:ApplyAlts(peer,data) elseif key=='recipes' then
+      local n,err=N:MergeRecipeSources(data); if not n then return N:Print('Ignored invalid recipe sync: '..tostring(err)) end
+     else N:ApplySync(peer,key,data) end
+     local known=N.syncHashes[peer] or {};N.syncHashes[peer]=known
+     known[key]=hash(raw)
+    end)
+   end)
   end
  end
 end
