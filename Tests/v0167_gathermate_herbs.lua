@@ -19,7 +19,7 @@ test('0.16.7 Herbs: GatherMate Forever herb spots added, off-map Wowhead spots r
  assert(count('Plaguebloom',1423)>=80,'Plaguebloom, Eastern Plaguelands')
  assert(count('Briarthorn',1433)>=40,'Briarthorn, Redridge')
  -- Off-map Wowhead Plaguebloom point in Eastern Plaguelands (GatherMateExtras ns.MOVED) is gone.
- assert(not near('Plaguebloom',1423,.1370,.0641,.001),'off-map Plaguebloom spot still present')
+ assert(not near('Plaguebloom',1423,.1370,.6410,.001),'off-map Plaguebloom spot still present')
  for id,zones in pairs(N.spawns) do for map,l in pairs(zones) do
   assert(#l%2==0,'odd coord list '..id..'/'..map)
   for i=1,#l do assert(l[i]>=0 and l[i]<=1,'coord out of range '..id..'/'..map) end

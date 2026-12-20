@@ -31,7 +31,10 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
-## What changed in 0.16.8
+## What changed in 0.16.9
+- New: spots you gather can be built into Nexus for every account and character. Nexus already remembers the herbs and ore you pick, but only on that account. Run `python tools/bake_learned_spots.py` with the path to each account's `WTF\Account\<account>\SavedVariables\VoidMarkNexus.lua` (or send those files). It keeps every learned spot in `tools/data/learned_spots.txt` and ships the ones Nexus didn't have in `Data/SpawnsLearned.lua`. Spots known to be off the Forever map are never shipped.
+- Fixed the 0.16.7 test check for a removed Eastern Plaguelands spot (it was testing the wrong coordinate).
+
 - Checked CraftedGather 0.2.38's Forever database (about 10,500 herb spots, from GatherLite 8.2.0): every spot was already in Nexus, so nothing new came from it. It stays in the bake as a source.
 - 6 GatherMate herb spots that sat right next to known off-map Wowhead points in Eastern Plaguelands and Redridge are no longer added.
 

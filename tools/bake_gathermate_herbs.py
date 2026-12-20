@@ -187,4 +187,5 @@ def main():
     for oid in sorted(added, key=lambda o: nodes[o][1]):
         print(f'  {nodes[oid][1]}: {sum(len(p)//2 for p in added[oid].values())}')
 
-main()
+if __name__ == '__main__':
+    main()

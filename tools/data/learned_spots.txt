@@ -1,0 +1,1 @@
+# object map x y — learned by Nexus in game (tools/bake_learned_spots.py)
