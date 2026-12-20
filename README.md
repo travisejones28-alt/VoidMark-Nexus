@@ -31,6 +31,10 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
+## What changed in 0.16.8
+- Checked CraftedGather 0.2.38's Forever database (about 10,500 herb spots, from GatherLite 8.2.0): every spot was already in Nexus, so nothing new came from it. It stays in the bake as a source.
+- 6 GatherMate herb spots that sat right next to known off-map Wowhead points in Eastern Plaguelands and Redridge are no longer added.
+
 ## What changed in 0.16.7
 - About 1,500 more herb spots, from GatherMate2_Data (v43.0 and the Wowhead Classic pack, both Forever) and GatherMateExtras' spots fitted to the Forever map. Biggest gains: Mount Hyjal (Mountain Silversage, Dreamfoil, Black Lotus, Demonsage), Eastern Plaguelands and Redridge. A spot is only added when Nexus had no spawn of the same herb nearby.
 - Removed about 790 herb spots in Eastern Plaguelands and Redridge that sat off the real Forever map (Wowhead draws those zones wrong). The corrected spots replace them, so routes there should no longer send you to empty ground.
