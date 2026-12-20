@@ -83,8 +83,13 @@ test('Closing gathering loot clears the cast correlation before another loot win
  local total=N.session.total
  N.handlers.UNIT_SPELLCAST_SENT[1]('player','Copper Vein','hardening-cast',2575)
  N.handlers.UNIT_SPELLCAST_SUCCEEDED[1]('player','hardening-cast',2575)
- N.lootGather=N.gatherCast
- N.handlers.LOOT_CLOSED[1]();eq(N.gatherCast,nil);eq(N.session.total,total)
+ N.gatherCast.looted=true;N.lootGather=N.gatherCast
+ N.handlers.LOOT_CLOSED[1]();eq(N.lootGather,nil);eq(N.session.total,total)
+ -- 0.16.11: the cast is kept (looted) for a late SUCCEEDED, but a second loot window is not counted.
+ local n,link,info=GetNumLootItems,GetLootSlotLink,GetLootSlotInfo
+ GetNumLootItems=function() return 1 end;GetLootSlotLink=function() return 'item:2770 [Copper Ore]' end;GetLootSlotInfo=function() return 'icon','Copper Ore',2 end
+ N.handlers.LOOT_OPENED[1]();N.handlers.LOOT_SLOT_CLEARED[1](1);N.handlers.LOOT_CLOSED[1]();eq(N.session.total,total)
+ GetNumLootItems,GetLootSlotLink,GetLootSlotInfo=n,link,info
 end)
 
 test('Repeated trail sample counts alone do not discard reusable routing work',function()

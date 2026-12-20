@@ -165,7 +165,7 @@ N:On('UNIT_SPELLCAST_SENT',function(unit,target,cast,spell)
 end)
 N:On('UNIT_SPELLCAST_SUCCEEDED',function(unit,cast,spell)
  local g=N.gatherCast
- if N:Text(unit)=='player' and g and g.cast==cast and g.spell==spell then
+ if N:Text(unit)=='player' and g and g.cast==cast and g.spell==spell and not g.at then
   g.at=N:Now(); if g.object then N:LearnNode(g.object,g.map,g.x,g.y) end
   local t=N:Call(GetTime); if g.startedT and t and N:Finite(t-g.startedT,0,60) then g.castSeconds=t-g.startedT end
   if N.NoteGatherCast then N:Guard('gatherCast',function() N:NoteGatherCast(g) end) end
@@ -174,13 +174,20 @@ end)
 for _,event in ipairs({'UNIT_SPELLCAST_FAILED','UNIT_SPELLCAST_INTERRUPTED'}) do
  N:On(event,function(unit,cast) if unit=='player' and N.gatherCast and N.gatherCast.cast==cast then N.gatherCast=nil end end)
 end
-N:On('LOOT_OPENED',function()
- local g=N.gatherCast; N.lootSlots={}; N.lootGather=nil
- if not g or not g.at or N:Now()-g.at>3 then return end
+-- 0.16.11: on Forever the loot window can open (LOOT_READY/LOOT_OPENED) before
+-- UNIT_SPELLCAST_SUCCEEDED, and auto loot can close it again first. So a gather
+-- cast counts from when it was sent (not only once it succeeded), is read once on
+-- whichever loot event comes first, and is kept until the next cast so the
+-- spot is still learned when SUCCEEDED arrives after the loot.
+local function readGatherLoot()
+ if N.lootGather then return end
+ local g=N.gatherCast; N.lootSlots={}
+ if not g or g.looted then return end
+ if N:Now()-(g.at or g.started or 0)>(g.at and 3 or 10) then return end
  local map,x,y=N:Position()
  local width,height
  if map then width,height=N:MapSize(map) end
- if map~=g.map or not x or (width and N:Distance(g,{x=x,y=y},width,height)>20) then N.gatherCast=nil;return end
+ if map~=g.map or not x or (width and N:Distance(g,{x=x,y=y},width,height)>20) then return end
  -- If the client supplies loot-source GUIDs, reject a different source instead
  -- of attributing a nearby corpse/container to the just-completed gather cast.
  if g.object and type(GetLootSourceInfo)=='function' then
@@ -195,14 +202,23 @@ N:On('LOOT_OPENED',function()
     if object==g.object or (expected and source and expected.name==source.name) then matched=true;g.object=object end
    elseif guid and guid:match('^Creature%-') then recognized=true end
   end
-  if recognized and not matched then N.gatherCast=nil;return end
+  -- A herb/ore with a Forever object ID Nexus doesn't list yet is still the gather;
+  -- only a corpse or a different known node is someone else's loot.
+  if recognized and not matched then
+   for i=1,#sources,2 do
+    local guid=N:Text(sources[i]); local object=guid and tonumber(guid:match('^GameObject%-%d+%-%d+%-%d+%-%d+%-(%d+)%-'))
+    if (object and N.nodeTypes[object]) or (guid and guid:match('^Creature%-')) then return end
+   end
+  end
  end
- N.lootGather=g; N.gatherCast=nil
+ N.lootGather=g; g.looted=true
  for slot=1,(N:Call(GetNumLootItems) or 0) do
   local id=N:ItemID(N:Call(GetLootSlotLink,slot)); local _,name,qty=N:Call(GetLootSlotInfo,slot)
   if id and N:Finite(qty,1,1e6) then N.lootSlots[slot]={id=id,qty=qty,name=name} end
  end
-end)
+end
+N:On('LOOT_READY',readGatherLoot)
+N:On('LOOT_OPENED',readGatherLoot)
 N:On('LOOT_SLOT_CLEARED',function(slot)
  local item=N.lootSlots and N.lootSlots[slot]; local g=N.lootGather
  if not item or not g then return end
@@ -217,7 +233,7 @@ N:On('LOOT_SLOT_CLEARED',function(slot)
  if N.NoteGatherLoot then N:Guard('gatherLoot',function() N:NoteGatherLoot(item.id,item.qty,g) end) end
 end)
 N:On('LOOT_CLOSED',function()
- if N.gatherCast==N.lootGather then N.gatherCast=nil end
+ -- The cast stays (marked looted) so a late UNIT_SPELLCAST_SUCCEEDED still learns the spot.
  N.lootSlots=nil;N.lootGather=nil
 end)
 

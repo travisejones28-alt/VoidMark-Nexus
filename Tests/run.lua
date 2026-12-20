@@ -1147,6 +1147,7 @@ assert(loadfile(root..'/Tests/v0160_writs.lua'))(N,test,eq,widget)
 assert(loadfile(root..'/Tests/v0166_sync_slices.lua'))(N,test,eq,flush,timers)
 assert(loadfile(root..'/Tests/v0167_gathermate_herbs.lua'))(N,test,eq)
 assert(loadfile(root..'/Tests/v01610_minimap_pin.lua'))(N,test,eq)
+assert(loadfile(root..'/Tests/v01611_gather_loot_order.lua'))(N,test,eq)
 local summary='PASS: '..count..' tests; '.._VERSION..' / '..tostring(jit and jit.version or 'standard interpreter')
 print(summary); results[#results+1]=summary
 local file=assert(io.open(root..'/Tests/results.txt','w')); file:write(table.concat(results,'\n')); file:close()

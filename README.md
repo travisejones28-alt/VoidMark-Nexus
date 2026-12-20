@@ -31,6 +31,10 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
+## What changed in 0.16.11
+- Fixed "Nothing gathered on this route." On Forever the herb's loot window can open, and auto loot can close it, before the game reports the gather cast as finished. Nexus threw those picks away, so the route summary, gathering stats and learned spots all missed them. Picks now count in either order, still only once, and a corpse looted right after isn't added.
+- A herb or ore with a Forever object ID Nexus doesn't list yet no longer gets rejected as "someone else's loot".
+
 ## What changed in 0.16.10
 - The current stop no longer puts the game's yellow waypoint pin on the minimap. It was drawn solid on top of the herb or ore, so you couldn't see what was there. Nexus's own hollow ring still marks the stop, and the arrow still guides you. Existing installs are switched over once.
 - TomTom (if installed) still gets the current stop on the world map, but no longer adds a minimap icon over it.
