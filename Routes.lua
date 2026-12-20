@@ -821,6 +821,8 @@ end
 -- 0.14.5: the current route stop is also WoW's own waypoint (map pin, tracked so the
 -- game shows its on-screen marker and distance, like a quest objective). Only the pin
 -- Nexus placed is ever cleared, so a pin you set yourself is left alone.
+-- 0.16.10: off by default (gameWaypoint): the game draws that pin solid on the
+-- minimap, over the herb/ore. TomTom's copy is world map only (no minimap icon).
 function N:SyncGamePin()
  local s=self.db.settings
  if not (C_Map and C_Map.SetUserWaypoint and UiMapPoint and UiMapPoint.CreateFromCoordinates) then
@@ -869,7 +871,7 @@ function N:SyncTomTom()
  self.tomtomUID,self.tomtomKey=nil,want
  if want then
   local ok,uid=pcall(tt.AddWaypoint,tt,route.map,p.x,p.y,{title='Nexus stop '..i..': '..tostring(p.name or 'Waypoint'),
-   persistent=false,minimap=true,world=true,crazy=s.tomtomArrow==true,from='VoidMark Nexus'})
+   persistent=false,minimap=false,world=true,crazy=s.tomtomArrow==true,from='VoidMark Nexus'})
   if ok then self.tomtomUID=uid end
  end
 end

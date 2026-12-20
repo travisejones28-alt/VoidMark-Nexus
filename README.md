@@ -31,6 +31,10 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
+## What changed in 0.16.10
+- The current stop no longer puts the game's yellow waypoint pin on the minimap. It was drawn solid on top of the herb or ore, so you couldn't see what was there. Nexus's own hollow ring still marks the stop, and the arrow still guides you. Existing installs are switched over once.
+- TomTom (if installed) still gets the current stop on the world map, but no longer adds a minimap icon over it.
+
 ## What changed in 0.16.9
 - New: spots you gather can be built into Nexus for every account and character. Nexus already remembers the herbs and ore you pick, but only on that account. Run `python tools/bake_learned_spots.py` with the path to each account's `WTF\Account\<account>\SavedVariables\VoidMarkNexus.lua` (or send those files). It keeps every learned spot in `tools/data/learned_spots.txt` and ships the ones Nexus didn't have in `Data/SpawnsLearned.lua`. Spots known to be off the Forever map are never shipped.
 - Fixed the 0.16.7 test check for a removed Eastern Plaguelands spot (it was testing the wrong coordinate).

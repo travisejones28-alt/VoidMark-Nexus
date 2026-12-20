@@ -8,7 +8,7 @@ N.schema = 1
 do -- One source of truth: the TOC's Version line (the fallback must match it).
  local get=(C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
  local ok,v=pcall(type(get)=='function' and get or error,'VoidMarkNexus','Version')
- N.version=(ok and type(v)=='string' and v~='') and v or '0.16.9-beta'
+ N.version=(ok and type(v)=='string' and v~='') and v or '0.16.10-beta'
 end
 N.handlers, N.jobs, N.errors = {}, {}, {}
 function N:Now() return time() end
@@ -244,7 +244,7 @@ function N:Initialize()
  local defaults={native=true,learn=true,importedNodes=true,observedNodes=true,nodesVisible=true,routeVisible=true,minimapRoute=true,minimapAhead=3,stopRadius=60,learnSpots=true,stats=true,
  includeAlts=true,includeBanks=true,includeImports=false,includeStale=false,maxAge=86400,inventoryAge=604800,
  market=true,auctionator=true,manualFirst=false,deTooltips=true,cut=.05,deposit=0,failedAuctions=0,saleFraction=1,waste=0,
- speed=7,travel='Foot',mountDelay=0,gatherDelay=3,routeMinutes=20,nodeLimit=100,kind='all',target='',minimap=true,scale=1,arrowScale=1,mapIconSize=7,terrainLearn=true,manualStops=false,mapButton=true,tomtom=true,tomtomArrow=false,gameWaypoint=true,levelMode='Cheapest',includeSynced=true,levelResale=true,levelCraftValue=500,tooltipCounts=true}
+ speed=7,travel='Foot',mountDelay=0,gatherDelay=3,routeMinutes=20,nodeLimit=100,kind='all',target='',minimap=true,scale=1,arrowScale=1,mapIconSize=7,terrainLearn=true,manualStops=false,mapButton=true,tomtom=true,tomtomArrow=false,gameWaypoint=false,levelMode='Cheapest',includeSynced=true,levelResale=true,levelCraftValue=500,tooltipCounts=true}
  for k,v in pairs(defaults) do if type(d.settings[k])~=type(v) then d.settings[k]=v end end
  d.settings.hideArrowInCombat=nil; d.settings.minimapHideNear=nil -- retired in 0.6.1
  local bounds={levelCraftValue={0,1e7},maxAge={60,2592000},inventoryAge={60,2592000},cut={0,.3},deposit={0,1e8},failedAuctions={0,20},saleFraction={0,1},waste={0,1},speed={1,50},mountDelay={0,30},gatherDelay={0,60},routeMinutes={1,120},nodeLimit={2,150},scale={.6,1.5},arrowScale={.5,2}}
@@ -260,6 +260,9 @@ function N:Initialize()
  -- /vmn terrain off still turns it off). Saved trails were never deleted.
  -- 0.15.9: Auctionator is the main AH addon now; use its prices too (once; the setting can still turn it off).
  if not d.settings.auctionator0159 then d.settings.auctionator0159=true; d.settings.auctionator=true end
+ -- 0.16.10: the game's own waypoint pin drew a solid marker over the herb/ore on the
+ -- minimap; Nexus's hollow ring already marks the stop, so the game pin is off (once).
+ if not d.settings.gamePin01610 then d.settings.gamePin01610=true; d.settings.gameWaypoint=false end
  if not d.settings.terrain011 then d.settings.terrain011=true; d.settings.terrainLearn=true end
  if type(d.settings.terrainRouting)~='boolean' then d.settings.terrainRouting=true end
  d.schema=self.schema; d.account=d.account or ('VMN-'..tostring(self:Now())..'-'..tostring(math.random(100000,999999)))

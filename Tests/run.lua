@@ -708,7 +708,7 @@ test('Saved run comparison uses weighted overall rate and separate median',funct
  C_Map=C_Map or {}; local oldSet,oldGet,oldClear=C_Map.SetUserWaypoint,C_Map.GetUserWaypoint,C_Map.ClearUserWaypoint
  C_Map.SetUserWaypoint=function(p) pin=p end; C_Map.GetUserWaypoint=function() return pin end; C_Map.ClearUserWaypoint=function() pin=nil end
  C_SuperTrack={SetSuperTrackedUserWaypoint=function(v) tracked=v end}
- local s=N.db.settings; local vis=s.routeVisible; s.routeVisible=true
+ local s=N.db.settings; local vis=s.routeVisible; s.routeVisible=true; s.gameWaypoint=true
  N.activeRoute={map=1449,points={{x=.55,y=.64,name='Dreamfoil'},{x=.52,y=.24,name='Dreamfoil'}},width=3000,height=2000}
  N.waypoint=1;N.routePaused=false;N.gamePin=nil;N.gamePinKey=nil
  N:SyncTomTom(); assert(pin and pin.uiMapID==1449,'pin set'); eq(.55,pin.position.x); eq(true,tracked)
@@ -718,7 +718,7 @@ test('Saved run comparison uses weighted overall rate and separate median',funct
  pin={uiMapID=1411,position={x=.5,y=.5}} -- you set your own pin
  N:StopRoute(); assert(pin and pin.uiMapID==1411,'your own pin is kept')
  s.gameWaypoint=false; N.activeRoute={map=1449,points={{x=.3,y=.3}},width=3000,height=2000}; N.waypoint=1; pin=nil; N:SyncTomTom(); eq(nil,pin)
- N:StopRoute(); s.gameWaypoint=true; s.routeVisible=vis
+ N:StopRoute(); s.gameWaypoint=false; s.routeVisible=vis
  C_Map.SetUserWaypoint,C_Map.GetUserWaypoint,C_Map.ClearUserWaypoint=oldSet,oldGet,oldClear; UiMapPoint=nil; C_SuperTrack=nil
 end)
 local summary=N:SavedRunSummary(r);assert(summary:find('400.0 materials/hour',1,true));assert(summary:find('median 450.0',1,true))
@@ -1146,6 +1146,7 @@ assert(loadfile(root..'/Tests/v01512_scan_age.lua'))(N,test,eq,widget)
 assert(loadfile(root..'/Tests/v0160_writs.lua'))(N,test,eq,widget)
 assert(loadfile(root..'/Tests/v0166_sync_slices.lua'))(N,test,eq,flush,timers)
 assert(loadfile(root..'/Tests/v0167_gathermate_herbs.lua'))(N,test,eq)
+assert(loadfile(root..'/Tests/v01610_minimap_pin.lua'))(N,test,eq)
 local summary='PASS: '..count..' tests; '.._VERSION..' / '..tostring(jit and jit.version or 'standard interpreter')
 print(summary); results[#results+1]=summary
 local file=assert(io.open(root..'/Tests/results.txt','w')); file:write(table.concat(results,'\n')); file:close()

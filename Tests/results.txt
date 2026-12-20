@@ -283,4 +283,5 @@ PASS 0.16.4 Writs: pick a character, hide its done writs, login snapshot of comp
 PASS 0.16.5 Alchemy need list uses the Dec 11 Superior Mana Potion cost (1 Sungrass + 1 Blindweed)
 PASS 0.16.6 sync: big data is encoded/decoded across frames, reused until it changes
 PASS 0.16.7 Herbs: GatherMate Forever herb spots added, off-map Wowhead spots removed
-PASS: 285 tests; Lua 5.1 / standard interpreter
+PASS 0.16.10 Minimap: no game pin or TomTom minimap icon over the current stop
+PASS: 286 tests; Lua 5.1 / standard interpreter
