@@ -93,7 +93,7 @@ test('Skill-up loops rebuild when a herb turns grey or a new one unlocks',functi
  local route=N:GenerateRoute(); assert(route and route.resourceKey:find('Mageroyal',1,true))
  eq(N.activeRoute,route)
  N.character.professions['182'].skill=61; N:CheckReplan(); eq(N.activeRoute,route) -- same herbs: keep
- N.character.professions['182'].skill=116                                       -- Peacebloom and Silverleaf go grey
+ N.character.professions['182'].skill=80 -- Forever: Peacebloom and Silverleaf stop at 75
  N:CheckReplan(); assert(N.activeRoute~=route,'rebuilt')
  assert(not N.activeRoute.resourceKey:find('Peacebloom',1,true))
  N:StopRoute(); N.character.professions=profs; N.ScanProfessions=oldScan

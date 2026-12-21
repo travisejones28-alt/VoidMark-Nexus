@@ -214,6 +214,12 @@ function N:RankRouteOptions(out)
  for _,o in ipairs(out) do
   o.route.variant=o.variant
   o.rate,o.guess,o.real,o.laps=self:RouteRate(o.route,o.variant)
+  -- Skill-up routes: rank by skill-ups, not raw nodes (a zone full of near-grey
+  -- herbs should not beat one with orange ones).
+  if self.db.settings.routeSelectionMode=='skillup' and o.route.points and #o.route.points>0 then
+   local w=0; for _,p in ipairs(o.route.points) do w=w+(p.skillPriority or 0) end
+   o.rate=o.rate*(w/#o.route.points)
+  end
   local share,picks=self:VariantShare(o.variant)
   -- A small nudge toward what you usually choose (up to +15%), once you have picked a few times.
   -- Other zones are discounted for the trip there.

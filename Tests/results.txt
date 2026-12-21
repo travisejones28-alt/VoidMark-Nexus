@@ -286,4 +286,5 @@ PASS 0.16.7 Herbs: GatherMate Forever herb spots added, off-map Wowhead spots re
 PASS 0.16.10 Minimap: no game pin or TomTom minimap icon over the current stop
 PASS 0.16.11 Gathering: loot before cast-succeeded (auto loot) counts for the route summary and learns the spot
 PASS 0.16.12 Gathering: Wilted Peacebloom and Stunted Silverleaf are learned as their herb
-PASS: 288 tests; Lua 5.1 / standard interpreter
+PASS 0.16.13 Skill-up zones: no starter zones past their herbs/ore, never the other faction's
+PASS: 289 tests; Lua 5.1 / standard interpreter

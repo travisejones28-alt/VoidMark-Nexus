@@ -35,13 +35,45 @@ function N:GatheringSkills()
  end
  return skills
 end
+-- 0.16.13: skill where a node stops being worth it for skill-ups on Forever (from
+-- Trokkos GatherMate2 Filter Helper, built for Forever). Classic's +100 grey line kept
+-- skill-up routes in starter zones long after Peacebloom/Silverleaf/Copper went grey.
+N.skillupCutoff={
+ ['Peacebloom']=75,['Silverleaf']=75,['Earthroot']=95,['Mageroyal']=115,['Briarthorn']=125,
+ ['Stranglekelp']=145,['Bruiseweed']=135,['Grave Moss']=170,['Wild Steelbloom']=165,['Kingsblood']=175,
+ ['Liferoot']=200,['Fadeleaf']=210,['Goldthorn']=220,["Khadgar's Whisker"]=235,['Wintersbite']=245,
+ ['Firebloom']=255,['Purple Lotus']=255,["Arthas' Tears"]=270,['Sungrass']=280,['Blindweed']=285,
+ ['Ghost Mushroom']=295,['Gromsblood']=300,['Golden Sansam']=310,['Dreamfoil']=320,
+ ['Mountain Silversage']=330,['Plaguebloom']=335,['Icecap']=340,['Black Lotus']=350,
+ ['Copper Vein']=50,['Tin Vein']=115,['Silver Vein']=125,['Iron Deposit']=175,['Gold Vein']=205,
+ ['Mithril Deposit']=230,['Truesilver Deposit']=285,['Small Thorium Vein']=300,['Rich Thorium Vein']=330,
+ ['Dark Iron Deposit']=300,['Chunk of Amber']=50,['Large Chunk of Amber']=50,
+}
+-- A cutoff never leaves a gap: it waits until the next herb/ore tier unlocks
+-- (Copper keeps counting until Tin/Incendicite at 65).
+function N:SkillupCutoff(kind)
+ local cut=self.skillupCutoff[kind.name]; if not cut then return end
+ self.skillupNext=self.skillupNext or {}
+ local key=kind.kind..':'..kind.skill
+ if self.skillupNext[key]==nil then
+  local nxt=false
+  for _,k in pairs(self.nodeTypes) do
+   if k.kind==kind.kind and self:Finite(k.skill,1,1000) and k.skill>kind.skill and (not nxt or k.skill<nxt) then nxt=k.skill end
+  end
+  self.skillupNext[key]=nxt
+ end
+ local nxt=self.skillupNext[key]
+ return nxt and math.max(cut,nxt) or cut
+end
 function N:SkillupNode(kind,skills)
  local p=skills[kind.kind]
  if not p or p.skill>=p.max or not self:Finite(kind.skill,1,1000) or p.skill<kind.skill then return end
- -- Estimated Classic gathering bands, matching the companion minimap legend.
- -- Forever can change these thresholds: weights express priority, not probability.
+ -- Orange/yellow/green bands as in Classic; a node with a Forever cutoff stops
+ -- counting there (unlisted nodes keep Classic's +100 grey line).
+ -- Weights express priority, not probability.
  local delta=p.skill-kind.skill
- if delta>=100 then return end
+ local cut=self:SkillupCutoff(kind)
+ if (cut and p.skill>=cut) or delta>=100 then return end
  if delta<25 then return 1,'orange' end
  if delta<50 then return .65,'yellow' end
  return .2,'green'

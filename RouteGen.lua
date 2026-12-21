@@ -305,12 +305,19 @@ function N:GenerateRoute()
 end
 
 -- Zones ranked by how many matching stops they have (for skill-ups or a resource).
+-- The other faction's starting zones are never suggested (0.16.13).
+N.factionStartZones={Horde={[1411]=true,[1412]=true,[1420]=true},Alliance={[1426]=true,[1429]=true,[1438]=true}}
+function N:OtherFactionStartZone(map)
+ local f=self:Call(UnitFactionGroup,'player')
+ local other=f=='Horde' and 'Alliance' or f=='Alliance' and 'Horde' or nil
+ return other and self.factionStartZones[other][map] or false
+end
 function N:BestZones(limit)
  local maps={}
  for _,zones in pairs(self.spawns or {}) do for map in pairs(zones) do maps[map]=true end end
  local out={}
  for map in pairs(maps) do
-  if not self:IsGatheringCityMap(map) then
+  if not self:IsGatheringCityMap(map) and not self:OtherFactionStartZone(map) then
    local nodes=self:ZoneNodes(map)
    if #nodes>=4 then
     local weight,counts=0,{}; for _,n in ipairs(nodes) do weight=weight+(n.skillPriority or 1); counts[n.name]=(counts[n.name] or 0)+1 end

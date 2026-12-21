@@ -1149,6 +1149,9 @@ assert(loadfile(root..'/Tests/v0167_gathermate_herbs.lua'))(N,test,eq)
 assert(loadfile(root..'/Tests/v01610_minimap_pin.lua'))(N,test,eq)
 assert(loadfile(root..'/Tests/v01611_gather_loot_order.lua'))(N,test,eq)
 assert(loadfile(root..'/Tests/v01612_herb_variants.lua'))(N,test,eq)
+N.testRoot=root
+assert(loadfile(root..'/Tests/v01613_skillup_zones.lua'))(N,test,eq)
+if arg and arg[1]=='SIM' then for _,r in ipairs(assert(loadfile(root..'/Tests/sim_skillup_zones.lua'))(N)) do print(r.line) end end
 local summary='PASS: '..count..' tests; '.._VERSION..' / '..tostring(jit and jit.version or 'standard interpreter')
 print(summary); results[#results+1]=summary
 local file=assert(io.open(root..'/Tests/results.txt','w')); file:write(table.concat(results,'\n')); file:close()

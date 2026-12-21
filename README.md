@@ -31,6 +31,12 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
+## What changed in 0.16.13
+- Skill-up routes no longer send you to starter zones once their herbs/ore stop paying. Nexus used Classic's rule (a node counts until you're 100 points past it). Forever's starter herbs and Copper stop giving skill-ups much sooner (Peacebloom/Silverleaf at 75, Earthroot 95, Copper 50), so routes kept picking zones full of grey nodes. Cutoffs now follow Forever (Trokkos GatherMate2 Filter Helper's table). A cutoff waits for the next tier to unlock, so there's always something to gather.
+- Skill-up loops are ranked by skill-ups, not node count, so a zone packed with near-grey herbs no longer beats one with orange ones.
+- The other faction's starting zones are never suggested.
+- Checked zone picks at every 15 skill points, 1-300, for herbs and ore (`lua Tests/run.lua SIM` prints them): no starter zones from 76 on.
+
 ## What changed in 0.16.12
 - Wilted Peacebloom and Stunted Silverleaf (Forever's low-level variants) now count as Peacebloom and Silverleaf: the spot is learned and the pick shows in gathering stats under that herb. Routes already included their spots.
 
