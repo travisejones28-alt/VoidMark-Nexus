@@ -144,8 +144,12 @@ function N:ZoneNodes(map,kindOverride,targetOverride)
   if dup then if source=='Observed' then out[dup].source=source; out[dup].at=at end; return end
   out[#out+1]={object=object,x=x,y=y,source=source,at=at,map=map,name=kind.name,kind=kind.kind,skill=kind.skill,skillPriority=priority,skillColor=color}
  end
+ -- Spots walkable ground can't reach (mesa tops, walled-in pockets) are left out (0.17).
+ local unreachable=self.WalkUnreachable and self:WalkUnreachable(map)
  if s.importedNodes then for object,maps in pairs(self.spawns or {}) do
-  local points=maps[map]; if points then for i=1,#points,2 do add(object,points[i],points[i+1],'Potential spawn') end end
+  local points=maps[map]; if points then for i=1,#points,2 do
+   if not (unreachable and unreachable[string.format('%.4f,%.4f',points[i],points[i+1])]) then add(object,points[i],points[i+1],'Potential spawn') end
+  end end
  end end
  if s.observedNodes then for _,p in pairs(type(self.db.nodes[map])=='table' and self.db.nodes[map] or {}) do if type(p)=='table' then add(p.object,p.x,p.y,'Observed',p.at) end end end
  if gold then

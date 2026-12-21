@@ -20,9 +20,14 @@ local function dist(a,b) local dx,dy=a.x-b.x,a.y-b.y; return math.sqrt(dx*dx+dy*
 -- What the optimizers minimise: plain distance, or (for "stay on land") distance
 -- with legs that leave the zone's land made more expensive. Lengths shown are real yards.
 local cost=dist
+-- 0.17: a sliced build can pause mid-loop; the cost in use is saved and put back around a pause.
+function N.LoopCostGet() return cost end
+function N.LoopCostSet(fn) cost=fn or dist end
 
 -- Groups spawn points (map coords 0-1) into stops in yard space.
-function N:ClusterStops(nodes,w,h,radius)
+-- onSpawn: put each stop on its most central real spawn instead of the average
+-- position (walkable ground, 0.17: an average can land in a pocket nothing grows in).
+function N:ClusterStops(nodes,w,h,radius,onSpawn)
  radius=radius or self:StopRadius()
  local r2=radius*radius
  local grid,stops={},{}
@@ -57,7 +62,13 @@ function N:ClusterStops(nodes,w,h,radius)
   local cx,cy=s.sx/s.count,s.sy/s.count
   -- spread: how far the furthest grouped spawn is from the middle (yards).
   local spread=0; for _,p in ipairs(s.pts) do local d=math.sqrt((p[1]-cx)^2+(p[2]-cy)^2); if d>spread then spread=d end end
-  s.spread=math.floor(spread+.5); s.pts=nil
+  s.spread=math.floor(spread+.5)
+  if onSpawn and #s.pts>1 then
+   local bp,bd
+   for _,p in ipairs(s.pts) do local d=(p[1]-cx)^2+(p[2]-cy)^2; if not bd or d<bd then bp,bd=p,d end end
+   cx,cy=bp[1],bp[2]
+  end
+  s.pts=nil
   s.x,s.y=cx,cy
   local top,topN,kinds=nil,0,0
   for name,c in pairs(s.names) do kinds=kinds+1; if c>topN or (c==topN and name<top) then top,topN=name,c end end
@@ -186,7 +197,9 @@ function N:BuildZoneLoop(map,nodes,here,settings,opts)
  settings=settings or self.db.settings; opts=opts or {}
  local w,h=self:MapSize(map)
  if not w then return nil,'Map size unavailable here.' end
- local stops=self:DropOutliers(self:ClusterStops(nodes,w,h))
+ cost=dist
+ local onSpawn=self.WalkZone and self.db.settings.terrainRouting~=false and self:WalkZone(map) and true or nil
+ local stops=self:DropOutliers(self:ClusterStops(nodes,w,h,nil,onSpawn))
  if #stops==0 then return nil,'No spawn points match in this zone.' end
  -- What you have found at each spot: favour picked spots, drop ones always empty.
  if self.SpotFactor and settings.learnSpots~=false and type(self.db.spots)=='table' and type(self.db.spots[map])=='table' then
@@ -218,10 +231,15 @@ function N:BuildZoneLoop(map,nodes,here,settings,opts)
   end
  end
  local maxYards=math.max(200,(budget-perStop*math.min(#stops,maxStops))*speed)
- local ok,tour=pcall(function()
+ local ok,tour=self:SafeCall(function()
+  -- 0.17: which stretch of the zone the loop covers is picked by plain distance (all
+  -- candidate spots); terrain cost then orders the stops of that stretch.
+  local terrainCost=cost
+  if terrain then cost=dist end
   local t=nearestTour(stops,start)
   twoOpt(t,#t>250 and 6 or 30)
   t=bestWindow(t,maxStops,maxYards)
+  cost=terrainCost
   twoOpt(t,40); orOpt(t,10); twoOpt(t,10)
   -- 0.11: also try two other seeds for small loops and keep the shortest.
   if #t>=6 and #t<=60 then
@@ -264,6 +282,15 @@ function N:BuildZoneLoop(map,nodes,here,settings,opts)
  if legs then
   length,travelSeconds=0,0
   for _,l in ipairs(legs) do length=length+l.length; travelSeconds=travelSeconds+l.seconds; verified=verified+(l.verified or 0) end
+  -- 0.17: the stretch was sized on straight lines; when the real way round mountains
+  -- makes the lap run long, build once more with the budget scaled down to fit.
+  local lap=travelSeconds+perStop*#points
+  if terrain and not opts.fitted and lap>budget*1.15 and #points>3 then
+   local o={};for k,v in pairs(opts) do o[k]=v end
+   o.fitted=true;o.minutes=budget/60*math.max(.3,budget/lap)
+   local again=self:BuildZoneLoop(map,nodes,here,settings,o)
+   if again then again.requestedMinutes=budget/60 return again end
+  end
  end
  local route={points=points,map=map,width=w,height=h,loop=true,strategy='zoneloop',optimizer=legs and 'zoneloop-terrain-v2' or 'zoneloop-v2',
   legs=legs,verifiedShare=legs and length>0 and verified/length or 0,

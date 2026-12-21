@@ -112,7 +112,9 @@ test('Preview: draws the zone art and the loop; OpenMap tiles when OpenMap is lo
  -- Drawing: one line per leg, a dot per stop plus you, and the option rows.
  local list=assert(N:OpenRoutePlanner()); local f=N.routePreview; local c=f.canvas
  local n=#list[1].route.points
- local shown=0; for _,l in ipairs(c.lines) do if l:IsShown() then shown=shown+1 end end; eq(shown,n)
+ local shown=0; for _,l in ipairs(c.lines) do if l:IsShown() then shown=shown+1 end end
+ local bends=0; for _,l in ipairs(list[1].route.legs or {}) do bends=bends+#(l.via or {}) end
+ eq(shown,n+bends) -- one line per leg, plus one per bend around terrain
  local dots=0; for _,d in ipairs(c.dots) do if d:IsShown() then dots=dots+1 end end; eq(dots,n+(list[1].route.map==1411 and 1 or 0))
  eq(f.source.text,'Map: OpenMap')
  assert(f.rows[1].text.text:find('nodes/hr',1,true)); eq(f.rows[#list+1] and f.rows[#list+1]:IsShown() or false,false)

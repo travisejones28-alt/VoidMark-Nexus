@@ -56,13 +56,14 @@ function N:TerrainGraph(map,w,h,speed)
  local blocks=self.db.terrainBlocks and self.db.terrainBlocks[map]
  local trail=type(z)=='table' and #z.points>1 and (z.edgeCount or 0)>0
  local marked=type(blocks)=='table' and #blocks>0
- if not trail and not marked then return end
+ local walk=self.WalkZone and self:WalkZone(map) and true or false
+ if not trail and not marked and not walk then return end
  speed=math.max(1,tonumber(speed) or 7)
  local key=table.concat({map,trail and z.revision or 0,trail and #z.points or 0,marked and #blocks or 0,
-  marked and string.format('%.4f%.4f',blocks[#blocks].x,blocks[#blocks].y) or '',w,h,string.format('%.2f',speed)},':')
+  marked and string.format('%.4f%.4f',blocks[#blocks].x,blocks[#blocks].y) or '',w,h,string.format('%.2f',speed),walk and 'walk' or ''},':')
  local g=self.terrainGraph
  if g and g.key==key then return g end
- g={key=key,map=map,w=w,h=h,speed=speed,z=trail and z or nil,marked=marked,grid={},sources={},sourceCount=0}
+ g={key=key,map=map,w=w,h=h,speed=speed,z=trail and z or nil,marked=marked,walk=walk,grid={},sources={},sourceCount=0,walkLegs={}}
  if trail then
   for i,p in ipairs(z.points) do
    local k=floor(p.x*w/ANCHOR)..':'..floor(p.y*h/ANCHOR)
@@ -118,11 +119,27 @@ end
 -- One directed leg between two stops given in yards ({x,y}). Returns a table:
 --  cost (yard-equivalent used by the optimiser), length (yards), seconds,
 --  via (normalised points between the stops), kind, verified (yards on trail).
-function N:TerrainLoopLeg(g,a,b)
+-- exact: work out the real way round walkable-ground blocks (final legs); otherwise
+-- a blocked straight line is costed at WALK_DETOUR x its length (ordering stops).
+local WALK_DETOUR=2.2
+function N:TerrainLoopLeg(g,a,b,exact)
+ if self.SliceYield then self:SliceYield() end
  local d=sqrt((a.x-b.x)^2+(a.y-b.y)^2)
  local speed=g.speed
  local na,nb={x=a.x/g.w,y=a.y/g.h},{x=b.x/g.w,y=b.y/g.h}
  local blocked=g.marked and self:TerrainIntersects(na,nb,g.w,g.h,g.map)
+ local walkBlocked=false
+ if g.walk and not blocked then
+  -- Same answer both ways: checked once per pair of stops.
+  g.walkClear=g.walkClear or setmetatable({},{__mode='k'})
+  local row=g.walkClear[a];if not row then row=setmetatable({},{__mode='k'});g.walkClear[a]=row end
+  local c=row[b]
+  if c==nil then
+   c=self:WalkClear(g.map,na,nb);row[b]=c
+   local back=g.walkClear[b];if not back then back=setmetatable({},{__mode='k'});g.walkClear[b]=back end;back[a]=c
+  end
+  walkBlocked=not c
+ end
  -- Learned corridor between the two stops.
  local ia,da=anchor(self,g,a);local ib,db=anchor(self,g,b)
  if ia and ib and ia~=ib then
@@ -144,7 +161,7 @@ function N:TerrainLoopLeg(g,a,b)
    local total=length+da+db
    local repeated=length>0 and walks/length>=2
    local limit=(repeated and REPEATED_WALK or SINGLE_WALK)*math.max(d,1)
-   if total<=limit or blocked then
+   if total<=limit or blocked or walkBlocked then
     local via={}
     for k=#path,1,-1 do local q=g.z.points[path[k]];via[#via+1]={x=q.x,y=q.y,validated=k<#path} end
     local seconds=s.cost[ib]+(da+db)/speed
@@ -159,6 +176,31 @@ function N:TerrainLoopLeg(g,a,b)
   end
   local via={};for _,p in ipairs(detour or {}) do via[#via+1]={x=p.x,y=p.y,validated=false} end
   return {cost=distance,length=distance,seconds=distance/speed,via=via,kind='detour',verified=0}
+ end
+ if walkBlocked then
+  if not exact then return {cost=d*WALK_DETOUR,length=d,seconds=d/speed,via={},kind='terrain',verified=0} end
+  local key=string.format('%.1f:%.1f:%.1f:%.1f',a.x,a.y,b.x,b.y)
+  local leg=g.walkLegs[key]
+  if not leg then
+   -- The way back is the same path reversed (and the search only runs once if it fails).
+   local rev=g.walkLegs[string.format('%.1f:%.1f:%.1f:%.1f',b.x,b.y,a.x,a.y)]
+   if rev then
+    local v={};for i=#rev.via,1,-1 do v[#v+1]=rev.via[i] end
+    leg={cost=rev.cost,length=rev.length,seconds=rev.seconds,via=v,kind=rev.kind,verified=0}
+    g.walkLegs[key]=leg
+    return leg
+   end
+   local via,cells=self:WalkPath(g.map,na,nb)
+   if not via then
+    leg={cost=d+UNREACHABLE,length=d,seconds=d/speed,via={},kind='unreachable',verified=0}
+   else
+    local yards=cells and cells*(g.w/self:WalkZone(g.map).w) or d
+    local v={};for _,p in ipairs(via) do v[#v+1]={x=p.x,y=p.y,validated=false} end
+    leg={cost=yards,length=yards,seconds=yards/speed,via=v,kind='terrain',verified=0}
+   end
+   g.walkLegs[key]=leg
+  end
+  return leg
  end
  return {cost=d,length=d,seconds=d/speed,via={},kind='direct',verified=0}
 end
@@ -188,7 +230,7 @@ function N:AnnotateLoopLegs(g,ordered)
  local n=#ordered
  local function legs(list)
   local out,total={},0
-  for i=1,#list do local l=self:TerrainLoopLeg(g,list[i],list[i%#list+1]);out[i]=l;total=total+l.cost end
+  for i=1,#list do local l=self:TerrainLoopLeg(g,list[i],list[i%#list+1],true);out[i]=l;total=total+l.cost end
   return out,total
  end
  local forward,ft=legs(ordered)
@@ -203,14 +245,15 @@ end
 -- Summary of how much of a loop has been walked before.
 function N:LoopTerrainSummary(route)
  if not route or not route.legs then return nil end
- local learned,detour,blocked=0,0,0
+ local learned,detour,blocked,terrain=0,0,0,0
  for _,l in ipairs(route.legs) do
-  if l.kind=='learned' then learned=learned+1 elseif l.kind=='detour' then detour=detour+1 elseif l.kind=='unreachable' then blocked=blocked+1 end
+  if l.kind=='learned' then learned=learned+1 elseif l.kind=='detour' then detour=detour+1 elseif l.kind=='terrain' then terrain=terrain+1 elseif l.kind=='unreachable' then blocked=blocked+1 end
  end
  local parts={string.format('%d%% of the loop on trails you walked',floor((route.verifiedShare or 0)*100+.5))}
  if learned>0 then parts[#parts+1]=learned..' leg'..(learned==1 and '' or 's')..' follow learned trails' end
  if detour>0 then parts[#parts+1]=detour..' detour'..(detour==1 and '' or 's')..' around marked obstacles (estimated)' end
- if blocked>0 then parts[#parts+1]=blocked..' leg'..(blocked==1 and '' or 's')..' with no way round a mark found' end
+ if terrain>0 then parts[#parts+1]=terrain..' leg'..(terrain==1 and '' or 's')..' go around mountains/cliffs' end
+ if blocked>0 then parts[#parts+1]=blocked..' leg'..(blocked==1 and '' or 's')..' with no way round found' end
  return table.concat(parts,'; ')
 end
 
@@ -224,7 +267,7 @@ function N:LoopViaTarget(route)
  local l=route.legs[leg.from];local p=l and l.via and l.via[leg.i]
  if not p then return end
  return {x=p.x,y=p.y,transit=true,loopVia=true,validated=p.validated,
-  name=l.kind=='learned' and 'Learned trail' or 'Detour around obstacle'}
+  name=l.kind=='learned' and 'Learned trail' or l.kind=='terrain' and 'Around terrain' or 'Detour around obstacle'}
 end
 -- Snap forward along the leg's remaining trail points: the nearest one ahead
 -- becomes the target, and reaching it (15 yd) moves on. Never moves backward.

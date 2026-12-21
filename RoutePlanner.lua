@@ -174,7 +174,7 @@ function N:RouteOptions(otherZones)
    elseif v.id=='long' then opts.minutes=math.min(120,base*2)
    elseif v.id=='land' then opts.landPenalty=4 end
    if v.id~='land' or self:HasLand(map) then
-    local ok,route=pcall(self.BuildZoneLoop,self,map,nodes,here,nil,opts)
+    local ok,route=self:SafeCall(self.BuildZoneLoop,self,map,nodes,here,nil,opts)
     if ok and route and #route.points>=3 then
      local dup=false
      for _,o in ipairs(out) do if sameLoop(o.route,route) then dup=true; break end end
@@ -201,7 +201,7 @@ function N:AddOtherZoneOptions(out,map)
  local others=0
  for _,z in ipairs(self:BestZones(4)) do
   if z.map~=map and others<2 then
-   local ok,route=pcall(self.BuildZoneLoop,self,z.map,self:ZoneNodes(z.map),nil,nil,{minutes=base})
+   local ok,route=self:SafeCall(self.BuildZoneLoop,self,z.map,self:ZoneNodes(z.map),nil,nil,{minutes=base})
    if ok and route and #route.points>=3 then
     others=others+1
     out[#out+1]={variant='balanced',label=z.name,note='another zone: travel there first',route=route,map=z.map,zone=z.name,here=false}
@@ -475,28 +475,48 @@ end
 function N:OpenRoutePlanner()
  local _,isHere=self:RouteZone()
  local deferred=isHere and C_Timer and C_Timer.After and true or false
- local list,err=self:RouteOptions(not deferred)
- if not list and deferred then list,err=self:RouteOptions(true); deferred=false end
- if not list and not isHere then list,err=self:RouteOptions(false) end
- if not list then return self:Print(err) end
- self.routeOptions=list; self.routeSelected=1
- local f=self:CreateRoutePreview(); f:Show()
- self:DrawRoutePreview()
- if deferred then
-  local token={}; self.routePlanToken=token
-  f.why:SetText(f.why:GetText()..'\nLooking at other zones...')
-  C_Timer.After(.05,function()
-   if self.routePlanToken~=token or self.routeOptions~=list then return end
-   self:Guard('routeOptions',function()
+ -- 0.17: routes follow walkable ground, which takes a moment; the options are built
+ -- in slices over several frames (RunSliced) so the game never freezes.
+ local function build()
+  local list,err=self:RouteOptions(not deferred)
+  if not list and deferred then list,err=self:RouteOptions(true); deferred=false end
+  if not list and not isHere then list,err=self:RouteOptions(false) end
+  return list,err
+ end
+ local shown
+ local function show(ok,list,err)
+  if not ok then return self:Error('routeOptions',list) end
+  if not list then return self:Print(err) end
+  self.routeOptions=list; self.routeSelected=1
+  local f=self:CreateRoutePreview(); f:Show()
+  self:DrawRoutePreview()
+  shown=list
+  if deferred then
+   local token={}; self.routePlanToken=token
+   f.why:SetText(f.why:GetText()..'\nLooking at other zones...')
+   C_Timer.After(.05,function()
+    if self.routePlanToken~=token or self.routeOptions~=list then return end
     local map=self:Position()
     local picked=list[self.routeSelected or 1]
-    self:AddOtherZoneOptions(list,map); self:RankRouteOptions(list)
-    for i,o in ipairs(list) do if o==picked then self.routeSelected=i end end
-    self:DrawRoutePreview()
+    self.sliceStart=nil
+    self:RunSliced(function() self:AddOtherZoneOptions(list,map); self:RankRouteOptions(list) end,function(ok2,err2)
+     if not ok2 then return self:Error('routeOptions',err2) end
+     if self.routePlanToken~=token or self.routeOptions~=list then return end
+     for i,o in ipairs(list) do if o==picked then self.routeSelected=i end end
+     self:DrawRoutePreview()
+    end)
    end)
-  end)
+  end
  end
- return list
+ local done=false
+ self.sliceStart=nil
+ self:RunSliced(function() return {build()} end,function(ok,res)
+  done=true
+  if not ok then return show(false,res) end
+  show(true,res[1],res[2])
+ end)
+ if not done then self:Print('Building routes around the terrain...') end
+ return shown
 end
 
 -- /vmn routelog: what you picked and how it went, per zone and kind of route.

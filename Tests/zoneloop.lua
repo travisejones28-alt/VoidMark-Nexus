@@ -21,8 +21,9 @@ test('Zone loop: a lonely far-away stop is dropped',function()
  local kept=N:DropOutliers(stops); eq(#kept,10)
 end)
 test('Zone loop on real Durotar herbs: instant, no crossing paths, starts next to you',function()
- local s=N.db.settings; local saved={s.kind,s.target,s.routeSelectionMode}
+ local s=N.db.settings; local saved={s.kind,s.target,s.routeSelectionMode,s.terrainRouting}
  s.kind,s.target,s.routeSelectionMode='herb','','herb'
+ s.terrainRouting=false -- plain straight-line optimiser (walkable ground has its own test)
  local nodes=N:ZoneNodes(1411); assert(#nodes>50)
  local here={x=.5,y=.5}
  local route=N:BuildZoneLoop(1411,nodes,here)
@@ -37,7 +38,7 @@ test('Zone loop on real Durotar herbs: instant, no crossing paths, starts next t
  local nn,left,cur={},{},stops[1];for i=2,#stops do left[#left+1]=stops[i] end;nn[1]=cur
  while #left>0 do local bi,bd=1,math.huge;for i,q in ipairs(left) do local dd=(q.x-cur.x)^2+(q.y-cur.y)^2;if dd<bd then bi,bd=i,dd end end;cur=table.remove(left,bi);nn[#nn+1]=cur end
  assert(route.length<=N.LoopLength(nn)+.01)
- s.kind,s.target,s.routeSelectionMode=saved[1],saved[2],saved[3]
+ s.kind,s.target,s.routeSelectionMode,s.terrainRouting=saved[1],saved[2],saved[3],saved[4]
 end)
 test('Zone loop: Start route is immediate and the loop wraps into a new lap',function()
  local s=N.db.settings; local saved={s.kind,s.routeSelectionMode}; s.kind,s.routeSelectionMode='herb','herb'
@@ -75,7 +76,9 @@ test('Zone loop: whole ring is drawn on the world map and the loop survives /rel
  N.mapRouteLines={}
  N:RefreshMap()
  local shown=0;for _,line in ipairs(N.mapRouteLines or {}) do if line:IsShown() then shown=shown+1 end end
- eq(shown,#route.points-2) -- stops 1-2 reached: legs 3..n plus closing leg to 1
+ -- stops 1-2 reached: legs 3..n plus closing leg to 1, each with its bends around terrain
+ local want=#route.points-2;for i=3,#route.points do want=want+#((route.legs and route.legs[i] or {}).via or {}) end
+ eq(shown,want)
  N:SaveNavigation();N.activeRoute=nil;N:RestoreNavigation()
  assert(N.activeRoute and N.activeRoute.loop,'loop flag kept');eq(N.waypoint,3)
  eq(N.activeRoute.arriveRadius,25);assert(N.activeRoute.points[1].spawns)

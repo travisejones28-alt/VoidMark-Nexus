@@ -31,6 +31,14 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
+## What changed in 0.17.0
+- Routes no longer send you over mountains. Nexus now knows where you can walk on Forever (55 zones, ~4-yard detail, from Gatherly 1.12.1's Forever terrain grid): mountains, cliffs and mesas are blocked. A leg whose straight line crosses them follows the ground around them, and the arrow and map follow the bends ("Around terrain").
+- Spots you can't walk to from the rest of the zone (mesa tops, walled-in pockets; about 6% of spots) are left out of routes.
+- If going around terrain makes a loop longer than your lap time, it is rebuilt to fit.
+- Route options are built a few milliseconds per frame, so the game doesn't freeze while it works ("Building routes around the terrain..." in chat for a moment in big zones).
+- Checked in 8 zones (`lua Tests/run.lua TERRAIN`): the share of each loop over blocked ground dropped from 6-44% to 0-3% (Stonetalon 43% -> 1%, Thousand Needles 31% -> 0.3%, Durotar 25% -> 0%). The terrain grid is a best guess from map data, not the game's real collision.
+- Rebuild data: `python tools/bake_walkable.py`, then dump spawns and run `python tools/bake_walk_reach.py <dump>`.
+
 ## What changed in 0.16.13
 - Skill-up routes no longer send you to starter zones once their herbs/ore stop paying. Nexus used Classic's rule (a node counts until you're 100 points past it). Forever's starter herbs and Copper stop giving skill-ups much sooner (Peacebloom/Silverleaf at 75, Earthroot 95, Copper 50), so routes kept picking zones full of grey nodes. Cutoffs now follow Forever (Trokkos GatherMate2 Filter Helper's table). A cutoff waits for the next tier to unlock, so there's always something to gather.
 - Skill-up loops are ranked by skill-ups, not node count, so a zone packed with near-grey herbs no longer beats one with orange ones.

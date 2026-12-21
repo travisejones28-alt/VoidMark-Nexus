@@ -38,7 +38,8 @@ C_Timer={After=function(_,fn) timers[#timers+1]=fn end,NewTicker=function() end}
 local function flush() local rounds=0; while #timers>0 do rounds=rounds+1; assert(rounds<100000,'timer recursion'); local fn=table.remove(timers,1); fn() end end
 C_Map={GetBestMapForUnit=function() return 1411 end,GetPlayerMapPosition=function() return {GetXY=function() return .4,.4 end} end,GetMapWorldSize=function() return 5000,3000 end}
 local N={}
-local files={'Core','Help','Data/Nodes','Data/Spawns','Data/SpawnsExtra','Data/SpawnsOre','Data/SpawnsHerb','Data/SpawnsGatherMate','Data/SpawnsLearned','Data/ZoneLand','Data/RecipeSources','Data/ForeverRecipeCatalog','Data/BaseRecipeCatalog','Model','Leveling','Trainers','Transfer','Sync','Professions','Inventory','Prices','Disenchant','Crates','Writs','Gathering','Analytics','Cache','Planner','Terrain','Routes','RouteGen','RouteTerrain','Laps','RoutePlanner','Recording','MinimapRoute','UI','Finder','Guides','CraftGuides','Gold','Mail','Cooldowns','Tooltip','RouteLearning','LevelingPlus','WildGather','Interface','RecipeFinder','ForeverRecipeBridge','RecipeSync','Dashboard','RouteHaul','Boot'}
+N.noRouteSlicing=true -- route builds run at once in tests; v017 tests the sliced build
+local files={'Core','Help','Data/Nodes','Data/Spawns','Data/SpawnsExtra','Data/SpawnsOre','Data/SpawnsHerb','Data/SpawnsGatherMate','Data/SpawnsLearned','Data/Walkable','Data/WalkReach','Data/ZoneLand','Data/RecipeSources','Data/ForeverRecipeCatalog','Data/BaseRecipeCatalog','Model','Leveling','Trainers','Transfer','Sync','Professions','Inventory','Prices','Disenchant','Crates','Writs','Gathering','Analytics','Cache','Planner','Terrain','Routes','RouteGen','RouteTerrain','Walk','Laps','RoutePlanner','Recording','MinimapRoute','UI','Finder','Guides','CraftGuides','Gold','Mail','Cooldowns','Tooltip','RouteLearning','LevelingPlus','WildGather','Interface','RecipeFinder','ForeverRecipeBridge','RecipeSync','Dashboard','RouteHaul','Boot'}
 for _,f in ipairs(files) do assert(loadfile(root..'/'..f..'.lua'))('VoidMarkNexus',N) end
 local results={}; local count=0
 local function test(name,fn)
@@ -1151,6 +1152,8 @@ assert(loadfile(root..'/Tests/v01611_gather_loot_order.lua'))(N,test,eq)
 assert(loadfile(root..'/Tests/v01612_herb_variants.lua'))(N,test,eq)
 N.testRoot=root
 assert(loadfile(root..'/Tests/v01613_skillup_zones.lua'))(N,test,eq)
+assert(loadfile(root..'/Tests/v017_walkable.lua'))(N,test,eq,flush,timers)
+if arg and arg[1]=='TERRAIN' then N.simTerrain=assert(loadfile(root..'/Tests/sim_terrain.lua'))(N); for _,r in ipairs(N.simTerrain) do print(r.line) end end
 if arg and arg[1]=='SIM' then for _,r in ipairs(assert(loadfile(root..'/Tests/sim_skillup_zones.lua'))(N)) do print(r.line) end end
 local summary='PASS: '..count..' tests; '.._VERSION..' / '..tostring(jit and jit.version or 'standard interpreter')
 print(summary); results[#results+1]=summary

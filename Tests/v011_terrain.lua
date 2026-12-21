@@ -5,9 +5,12 @@ local saved={}
 local function isolate()
  saved.terrain=N.db.terrain;saved.blocks=N.db.terrainBlocks;saved.spots=N.db.spots
  N.db.terrain={version=1,zones={}};N.db.terrainBlocks={};N.db.spots={};N.terrainGraph=nil
+ -- Learned trails/marks only: walkable ground (0.17) has its own tests.
+ saved.walkable=N.walkable;N.walkable={};N.walkCache=nil
 end
 local function restore()
  N.db.terrain=saved.terrain;N.db.terrainBlocks=saved.blocks;N.db.spots=saved.spots;N.terrainGraph=nil
+ N.walkable=saved.walkable;N.walkCache=nil
 end
 -- A corridor as recorded by Terrain.lua, walked in both directions.
 local function corridor(list,samples)
