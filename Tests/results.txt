@@ -291,4 +291,7 @@ PASS 0.17 Walkable: loops in mountain zones go around mountains and cliffs
 PASS 0.17 Walkable: unreachable spots (mesa tops, pockets) are left out; off with terrain routing off
 PASS 0.17 Walkable: route options build across frames instead of freezing
 PASS 0.17.1 Routes: no stops in starting areas, Quick fills half its time, no starter zones at 75+
-PASS: 293 tests; Lua 5.1 / standard interpreter
+PASS 0.18.0 TSM: fills missing and 3+ day old prices only; own prices, the setting and errors are respected
+PASS 0.18.0 Profit page: usual price, daily sales, slow and overpriced marks; unchanged without TSM
+PASS 0.18.0 Disenchant: green weapons 21-30 give Greater Magic Essence; armor and 31+ unchanged
+PASS: 296 tests; Lua 5.1 / standard interpreter

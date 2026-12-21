@@ -31,6 +31,11 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
+## What changed in 0.18.0
+- TradeSkillMaster prices: with TSM and its desktop app installed, Nexus asks TSM for a price when your own scans have none or it's over 3 days old. Read live through TSM's addon API; nothing of TSM's is stored in Nexus. TSM doesn't say how old its prices are, so they show as "age unknown". Settings > *Use TSM prices when mine are missing or old* turns it off.
+- Profit page: hover a recipe for TSM's usual price and how many sell a day. Recipes that sell less than one a day are marked *rarely sells*; ones listed at over twice their usual price are marked *priced high*.
+- `/vmn de`: green weapons at item level 21-30 give Greater Magic Essence, not Astral, matching VoidMark Market.
+
 ## What changed in 0.17.1
 - Routes stay out of the races' starting areas: Valley of Trials, Echo Isles, Sen'jin Village, Northshire, Coldridge Valley, Deathknell, Shadowglen and Red Cloud Mesa (outlines from OpenMap 0.8.19.2's Forever map data). Standing in one, its spots are fair game.
 - Starter zones (Durotar, Mulgore, Tirisfal, Elwynn, Dun Morogh, Teldrassil, Zephras Isle) aren't suggested as "another zone" once your gathering skill is 75+.

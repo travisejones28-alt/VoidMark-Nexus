@@ -53,8 +53,11 @@ function N:DEBaseline(quality,level,class)
   for _,b in ipairs(bands) do
    if level<=b.cap then
     local odds=class==2 and b.w or b.a
+    -- 0.18.0: Forever green weapons 21-30 give Greater Magic Essence, not Astral
+    -- (same rule VoidMark Market uses).
+    local essence=class==2 and level>=21 and level<=30 and 10939 or b.e
     add(out,b.d,odds[1],b.dmin,b.dmax)
-    add(out,b.e,odds[2],b.emin,b.emax)
+    add(out,essence,odds[2],b.emin,b.emax)
     add(out,b.s,odds[3],1,1)
     return out
    end

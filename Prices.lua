@@ -22,8 +22,41 @@ function N:AuctionatorPrice(id)
  end
  return unit,at,age
 end
+-- 0.18.0: ask TradeSkillMaster through its public addon API, when it is installed.
+-- Read-only and live: no TSM code or data is stored in Nexus. Values come from
+-- TSM's desktop app; without it these are simply nil.
+function N:TSMValue(source,id)
+ if not self.db.settings.tsm then return nil end
+ local api=rawget(_G,'TSM_API')
+ if type(api)~='table' or type(api.GetCustomPriceValue)~='function' then return nil end
+ local ok,v=pcall(api.GetCustomPriceValue,source,'i:'..id)
+ if ok and type(v)=='number' and self:Finite(v,0,1e12) and v>0 then return v end
+ return nil
+end
+-- TSM doesn't tell other addons how old its data is, so the price has no time
+-- and counts as stale. It only fills in for a missing or days-old price.
+function N:TSMPrice(id)
+ local unit=self:TSMValue('DBMinBuyout',id)
+ if unit then return {unit=unit,source='TSM (lowest buyout)',stale=true,tsm=true} end
+ unit=self:TSMValue('DBMarket',id)
+ if unit then return {unit=unit,source='TSM (market value)',stale=true,tsm=true} end
+ return nil
+end
+-- What an item usually goes for and how many sell a day, to judge a profit by.
+function N:TSMSales(id)
+ if not self:Finite(id,1,1e9) or id%1~=0 then return nil end
+ local usual,perDay=self:TSMValue('DBMarket',id),self:TSMValue('DBRegionSoldPerDay',id)
+ if not usual and not perDay then return nil end
+ return {usual=usual,perDay=perDay}
+end
+local TSM_AFTER=3*86400
 function N:Price(id)
  if not self:Finite(id,1,1e9) or id%1~=0 then return nil end
+ local p=self:ScanPrice(id)
+ if p and (p.source=='Manual' or not p.at or self:Now()-p.at<=TSM_AFTER) then return p end
+ return self:TSMPrice(id) or p
+end
+function N:ScanPrice(id)
  local p=self:PriceFromSources(id)
  -- Auctionator wins when it saw the item on a later day than the price above.
  if self.db.settings.auctionator and not (self.db.settings.manualFirst and p and p.source=='Manual') then
