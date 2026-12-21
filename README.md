@@ -31,6 +31,9 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
+## What changed in 0.16.12
+- Wilted Peacebloom and Stunted Silverleaf (Forever's low-level variants) now count as Peacebloom and Silverleaf: the spot is learned and the pick shows in gathering stats under that herb. Routes already included their spots.
+
 ## What changed in 0.16.11
 - Fixed "Nothing gathered on this route." On Forever the herb's loot window can open, and auto loot can close it, before the game reports the gather cast as finished. Nexus threw those picks away, so the route summary, gathering stats and learned spots all missed them. Picks now count in either order, still only once, and a corpse looted right after isn't added.
 - A herb or ore with a Forever object ID Nexus doesn't list yet no longer gets rejected as "someone else's loot".

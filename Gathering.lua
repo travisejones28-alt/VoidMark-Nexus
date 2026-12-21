@@ -154,13 +154,16 @@ end
 local spells={[2575]='ore',[2576]='ore',[3564]='ore',[10248]='ore',
  [2366]='herb',[2368]='herb',[3570]='herb',[11993]='herb',[8613]='leather',[7620]='fish'}
 N.gatherSpells=spells
+-- Forever's low-level variants give the same herb and share its spawns (GatherMate2 does the same).
+N.herbVariants={['wilted peacebloom']='peacebloom',['stunted silverleaf']='silverleaf'}
 N:On('UNIT_SPELLCAST_SENT',function(unit,target,cast,spell)
  if N:Text(unit)~='player' then return end
  N.gatherCast=nil
  if not spells[spell] then return end
  local map,x,y=N:Position(); if not map then return end
  local object
- for id,kind in pairs(N.nodeTypes) do if kind.name:lower()==tostring(target):lower() then object=id; break end end
+ local want=tostring(target):lower(); want=N.herbVariants[want] or want
+ for id,kind in pairs(N.nodeTypes) do if kind.name:lower()==want then object=id; break end end
  N.gatherCast={cast=cast,spell=spell,kind=spells[spell],object=object,map=map,x=x,y=y,started=N:Now(),startedT=N:Call(GetTime),target=N:Text(target)}
 end)
 N:On('UNIT_SPELLCAST_SUCCEEDED',function(unit,cast,spell)
