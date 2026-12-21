@@ -290,4 +290,5 @@ PASS 0.16.13 Skill-up zones: no starter zones past their herbs/ore, never the ot
 PASS 0.17 Walkable: loops in mountain zones go around mountains and cliffs
 PASS 0.17 Walkable: unreachable spots (mesa tops, pockets) are left out; off with terrain routing off
 PASS 0.17 Walkable: route options build across frames instead of freezing
-PASS: 292 tests; Lua 5.1 / standard interpreter
+PASS 0.17.1 Routes: no stops in starting areas, Quick fills half its time, no starter zones at 75+
+PASS: 293 tests; Lua 5.1 / standard interpreter

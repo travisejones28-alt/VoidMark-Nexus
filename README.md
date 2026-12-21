@@ -31,6 +31,11 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
+## What changed in 0.17.1
+- Routes stay out of the races' starting areas: Valley of Trials, Echo Isles, Sen'jin Village, Northshire, Coldridge Valley, Deathknell, Shadowglen and Red Cloud Mesa (outlines from OpenMap 0.8.19.2's Forever map data). Standing in one, its spots are fair game.
+- Starter zones (Durotar, Mulgore, Tirisfal, Elwynn, Dun Morogh, Teldrassil, Zephras Isle) aren't suggested as "another zone" once your gathering skill is 75+.
+- Quick is a real loop now: the stretch a loop covers has to fill its lap time, and a Quick loop under half its time isn't offered. The nodes/hr estimate counts respawn time (a spot rarely comes back within 8 minutes), so tiny loops no longer look best.
+
 ## What changed in 0.17.0
 - Routes no longer send you over mountains. Nexus now knows where you can walk on Forever (55 zones, ~4-yard detail, from Gatherly 1.12.1's Forever terrain grid): mountains, cliffs and mesas are blocked. A leg whose straight line crosses them follows the ground around them, and the arrow and map follow the bends ("Around terrain").
 - Spots you can't walk to from the rest of the zone (mesa tops, walled-in pockets; about 6% of spots) are left out of routes.

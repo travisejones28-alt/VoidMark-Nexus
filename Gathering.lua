@@ -108,8 +108,18 @@ function N:ZoneNodes(map,kindOverride,targetOverride)
  local gold=s.routeSelectionMode=='gold' and kindOverride==nil and targetOverride==nil
  local skills=(skillup or gold) and self:GatheringSkills()
  local w,h=self:MapSize(map)
+ -- 0.17.1: starting areas are skipped unless you are standing in that one.
+ local starterHere
+ if self.StarterArea and self.starterAreas and self.starterAreas[map] then
+  local pm,px,py=self:Position()
+  starterHere=pm==map and self:StarterArea(map,px,py) or false
+ end
  local function add(object,x,y,source,at)
   if not self:Finite(x,0,1) or not self:Finite(y,0,1) then return end
+  if starterHere~=nil and s.starterAreas~=true then
+   local area=self:StarterArea(map,x,y)
+   if area and area~=starterHere then return end
+  end
   local kind=self.nodeTypes[object]; if not kind or (selectedKind~='all' and kind.kind~=selectedKind) then return end
   if selectedTarget~='' and not kind.name:lower():find(selectedTarget:lower(),1,true) then return end
   local priority,color

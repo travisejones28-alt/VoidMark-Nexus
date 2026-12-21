@@ -280,3 +280,29 @@ function N:SliceYield()
  self.sliceStart=clockMs()
  if N.LoopCostSet then N.LoopCostSet(c) end
 end
+
+--------------------------------------------------------------------------------
+-- Starting areas (0.17.1, Data/StarterAreas.lua from OpenMap's outlines): Valley of
+-- Trials, Echo Isles, Sen'jin Village, Northshire, Coldridge Valley, Deathknell, Shadowglen, Red Cloud
+-- Mesa. Routes skip spots inside them unless you are standing in one.
+--------------------------------------------------------------------------------
+local function inLoop(l,x,y)
+ local inside=false;local n=#l/2;local j=n
+ for i=1,n do
+  local xi,yi,xj,yj=l[i*2-1],l[i*2],l[j*2-1],l[j*2]
+  if (yi>y)~=(yj>y) and x<(xj-xi)*(y-yi)/(yj-yi)+xi then inside=not inside end
+  j=i
+ end
+ return inside
+end
+-- Name of the starting area at (x,y) on map, or nil.
+function N:StarterArea(map,x,y)
+ local list=self.starterAreas and self.starterAreas[map];if not list or not x then return end
+ for _,a in ipairs(list) do
+  local inside=false
+  for _,l in ipairs(a.loops) do if inLoop(l,x,y) then inside=not inside end end
+  if inside then return a.name end
+ end
+end
+-- Starter zones: not suggested as "another zone" once your gathering skill is 75+.
+N.starterZones={[1411]=true,[1412]=true,[1420]=true,[1426]=true,[1429]=true,[1438]=true,[2521]=true}

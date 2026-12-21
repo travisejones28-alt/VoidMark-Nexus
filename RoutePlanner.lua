@@ -11,6 +11,7 @@ local _, N = ...
 local LAND=N.zoneLand
 local PICK_RATE=.5          -- guessed share of spawn spots that are up, before any laps are logged
 local PRIOR_LAPS=2          -- how many laps the guess is worth against real laps
+local RESPAWN_MIN=8         -- a spot rarely comes back sooner: laps shorter than this don't pick it again
 local MAX_PICKS=200         -- pick log length
 
 --------------------------------------------------------------------------------
@@ -109,7 +110,7 @@ end
 function N:RouteRate(route,variant)
  local spots=0; for _,p in ipairs(route.points) do spots=spots+math.min(3,p.spawns or 1)*(p.picked and p.picked>0 and 1.2 or 1) end
  local lapMin=math.max(1,(route.seconds or 60)/60)
- local guess=math.min(#route.points,spots*PICK_RATE)/lapMin*60
+ local guess=math.min(#route.points,spots*PICK_RATE)/math.max(lapMin,RESPAWN_MIN)*60
  local s=self:RouteStat(route.map,variant)
  if s and s.laps>0 and s.seconds>0 then
   local real=s.picked/s.seconds*3600
@@ -181,6 +182,8 @@ function N:RouteOptions(otherZones)
      -- "Stay on land" only earns a place when the balanced loop really crosses water.
      if v.id=='land' and out[1] and (out[1].route.offLand or 0)<.04 then dup=true end
      if v.id=='land' and (route.offLand or 0)>=((out[1] and out[1].route.offLand) or 1)-.02 then dup=true end
+     -- 0.17.1: a Quick loop well under its time is just a tiny cluster: not offered.
+     if v.id=='quick' and (route.seconds or 0)<opts.minutes*60*.5 then dup=true end
      if not dup then out[#out+1]={variant=v.id,label=v.label,note=isHere and v.note or (v.note..'; zone you picked'),route=route,map=map,zone=zoneName(self,map),here=isHere} end
     end
    end

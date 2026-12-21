@@ -185,7 +185,9 @@ local function bestWindow(t,maxStops,maxYards)
    w[#w+1]=s; weight=weight+s.weight
   end
   local loop=path+cost(w[#w],w[1])
-  local score=weight/math.max(100,loop)*math.min(1,#w/12)
+  -- 0.17.1: a stretch should fill its lap: a tight 3-minute cluster scores less
+  -- than a full lap of spots (they need time to respawn).
+  local score=weight/math.max(100,loop)*math.min(1,#w/12)*math.min(1,loop/(.6*maxYards))
   if #w>=3 and (not bestScore or score>bestScore) then best,bestScore={},score; for x,s in ipairs(w) do best[x]=s end end
  end
  return best or t
@@ -343,8 +345,16 @@ function N:BestZones(limit)
  local maps={}
  for _,zones in pairs(self.spawns or {}) do for map in pairs(zones) do maps[map]=true end end
  local out={}
+ -- 0.17.1: starter zones aren't suggested once your gathering skill is 75+.
+ local skipStarter=false
+ if self.starterZones and self.GatheringSkills then
+  local sk=self:GatheringSkills(); local kind=self.db.settings.kind
+  local best=0
+  for k,p in pairs(sk) do if (kind=='all' or kind==k) and p.skill>best then best=p.skill end end
+  skipStarter=best>=75
+ end
  for map in pairs(maps) do
-  if not self:IsGatheringCityMap(map) and not self:OtherFactionStartZone(map) then
+  if not self:IsGatheringCityMap(map) and not self:OtherFactionStartZone(map) and not (skipStarter and self.starterZones[map]) then
    local nodes=self:ZoneNodes(map)
    if #nodes>=4 then
     local weight,counts=0,{}; for _,n in ipairs(nodes) do weight=weight+(n.skillPriority or 1); counts[n.name]=(counts[n.name] or 0)+1 end
