@@ -292,7 +292,7 @@ do -- Route options are ranked by these scores (gold routes by gold/hour).
    local share,picks=self:VariantShare(o.variant)
    local base=s.rate
    if gold then base=s.gold or s.rate*1e-6 end -- unpriced routes sort last, by nodes/hr
-   o.score=(base or 0)*(1+(picks>=3 and share*.15 or 0))*(o.here and 1 or .85)
+   o.score=(base or 0)*(1+(picks>=3 and share*.15 or 0))
    -- Thin evidence never outranks a route with real history by itself.
    if s.confidence=='low' then o.score=o.score*.97 end
    o.recommended=nil

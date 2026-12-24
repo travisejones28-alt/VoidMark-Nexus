@@ -156,10 +156,10 @@ function N:ChooseRouteZone(anchor)
  self:Choice(anchor,options,function(v) self.db.settings.routeZone=(v and v~=0) and v or nil; self.dirty=true end)
 end
 
--- Builds the options: up to four loops in the route zone, plus (when that is where
--- you are) the best loop in up to two other zones. Ranked by expected nodes per hour,
--- nudged by what you tend to pick.
-function N:RouteOptions(otherZones)
+-- Builds the options: up to four loops, all in the route zone (0.18.1: never another
+-- zone; Best zones and the Zone button are for that). Ranked by expected nodes per
+-- hour, nudged by what you tend to pick.
+function N:RouteOptions()
  local map,isHere,cur,x,y=self:RouteZone()
  if not map then return nil,'Your position is not available here.' end
  local mode=self.db.settings.routeSelectionMode
@@ -189,29 +189,14 @@ function N:RouteOptions(otherZones)
    end
   end
  end
- if otherZones~=false and isHere then self:AddOtherZoneOptions(out,map) end
  if #out==0 then
   local where=isHere and 'in this zone' or ('in '..zoneName(self,map))
   return nil,mode=='skillup' and ('Nothing '..where..' gives skill-ups. Pick another zone with the Zone button.')
-   or mode=='gold' and ('Nothing '..where..' that you can gather.') or ('Nothing matching '..where..'.')
+   or mode=='gold' and ('Nothing '..where..' that you can gather. Pick another zone with the Zone button.')
+   or ('Nothing matching '..where..'. Pick another zone with the Zone button.')
  end
  self:RankRouteOptions(out)
  return out
-end
--- The best loop in up to two other zones (the slow part: done after the window is up).
-function N:AddOtherZoneOptions(out,map)
- local base=math.max(5,self.db.settings.routeMinutes or 20)
- local others=0
- for _,z in ipairs(self:BestZones(4)) do
-  if z.map~=map and others<2 then
-   local ok,route=self:SafeCall(self.BuildZoneLoop,self,z.map,self:ZoneNodes(z.map),nil,nil,{minutes=base})
-   if ok and route and #route.points>=3 then
-    others=others+1
-    out[#out+1]={variant='balanced',label=z.name,note='another zone: travel there first',route=route,map=z.map,zone=z.name,here=false}
-   end
-  end
- end
- return others
 end
 function N:RankRouteOptions(out)
  for _,o in ipairs(out) do
@@ -225,8 +210,7 @@ function N:RankRouteOptions(out)
   end
   local share,picks=self:VariantShare(o.variant)
   -- A small nudge toward what you usually choose (up to +15%), once you have picked a few times.
-  -- Other zones are discounted for the trip there.
-  o.score=o.rate*(1+(picks>=3 and share*.15 or 0))*(o.here and 1 or .85)
+  o.score=o.rate*(1+(picks>=3 and share*.15 or 0))
   o.recommended=nil
  end
  table.sort(out,function(a,b) if a.score~=b.score then return a.score>b.score end return a.label<b.label end)
@@ -473,19 +457,9 @@ function N:DrawRoutePreview()
 end
 
 -- Gather > Start route: build the options and show them. Starting is one click.
--- This zone's loops show at once; other zones are added a moment later so the
--- game never stalls on opening the window.
 function N:OpenRoutePlanner()
- local _,isHere=self:RouteZone()
- local deferred=isHere and C_Timer and C_Timer.After and true or false
  -- 0.17: routes follow walkable ground, which takes a moment; the options are built
  -- in slices over several frames (RunSliced) so the game never freezes.
- local function build()
-  local list,err=self:RouteOptions(not deferred)
-  if not list and deferred then list,err=self:RouteOptions(true); deferred=false end
-  if not list and not isHere then list,err=self:RouteOptions(false) end
-  return list,err
- end
  local shown
  local function show(ok,list,err)
   if not ok then return self:Error('routeOptions',list) end
@@ -494,26 +468,10 @@ function N:OpenRoutePlanner()
   local f=self:CreateRoutePreview(); f:Show()
   self:DrawRoutePreview()
   shown=list
-  if deferred then
-   local token={}; self.routePlanToken=token
-   f.why:SetText(f.why:GetText()..'\nLooking at other zones...')
-   C_Timer.After(.05,function()
-    if self.routePlanToken~=token or self.routeOptions~=list then return end
-    local map=self:Position()
-    local picked=list[self.routeSelected or 1]
-    self.sliceStart=nil
-    self:RunSliced(function() self:AddOtherZoneOptions(list,map); self:RankRouteOptions(list) end,function(ok2,err2)
-     if not ok2 then return self:Error('routeOptions',err2) end
-     if self.routePlanToken~=token or self.routeOptions~=list then return end
-     for i,o in ipairs(list) do if o==picked then self.routeSelected=i end end
-     self:DrawRoutePreview()
-    end)
-   end)
-  end
  end
  local done=false
  self.sliceStart=nil
- self:RunSliced(function() return {build()} end,function(ok,res)
+ self:RunSliced(function() return {self:RouteOptions()} end,function(ok,res)
   done=true
   if not ok then return show(false,res) end
   show(true,res[1],res[2])

@@ -164,7 +164,7 @@ test('0.11 value: gold routes rank route options by gold/hr',function()
  local s=N.db.settings; local keep={s.routeSelectionMode,s.kind,s.routeZone}
  s.routeSelectionMode,s.kind,s.routeZone='gold','herb',nil
  s.market=false; N:SetPrice(2447,5); N:SetPrice(765,.01)
- local list=N:RouteOptions(false)
+ local list=N:RouteOptions()
  assert(list and #list>0)
  for i=2,#list do assert(list[i-1].score>=list[i].score) end
  assert(list[1].scored and list[1].scored.gold,'top option has a gold estimate')

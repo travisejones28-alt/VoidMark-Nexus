@@ -13,16 +13,16 @@ test('OpenMap land outlines: every baked zone decodes, Durotar coast is not land
  assert(N:LegOffLand(1411,.48,.45,.50,.46)<.2)
 end)
 
-test('Route options: different loops here plus other zones, ranked, one recommended',function()
+test('Route options: different loops, all in this zone, ranked, one recommended',function()
  local s=N.db.settings; local saved={s.kind,s.target,s.routeSelectionMode,s.routeMinutes}
  s.kind,s.target,s.routeSelectionMode,s.routeMinutes='herb','','herb',20
  N.db.routeHistory={}
  local list=assert(N:RouteOptions())
- assert(#list>=3,'options '..#list)
- local here,other,variants=0,0,{}
+ assert(#list>=2,'options '..#list)
+ local here,variants=0,{}
  for i,o in ipairs(list) do
   assert(o.route and #o.route.points>=3 and o.rate>0 and o.rank==i)
-  if o.here then here=here+1; variants[o.variant]=true else other=other+1 end
+  assert(o.here and o.map==1411,'only this zone'); here=here+1; variants[o.variant]=true
   if i>1 then assert(list[i-1].score>=o.score,'sorted by score') end
  end
  assert(here>=2 and variants.balanced and variants.quick,'variants here')
@@ -136,21 +136,26 @@ test('Gather > Start route opens the options instead of starting blind; /vmn rou
  s.kind,s.target,s.routeSelectionMode=saved[1],saved[2],saved[3]
 end)
 
-test('Other zones arrive a moment after the window opens, keeping your selection',function()
- local s=N.db.settings; local saved={s.kind,s.target,s.routeSelectionMode}
- s.kind,s.target,s.routeSelectionMode='herb','','herb'
- local oldTimer=C_Timer; local pending={}
- C_Timer={After=function(_,fn) pending[#pending+1]=fn end,NewTicker=function() end}
- local list=assert(N:OpenRoutePlanner())
- for _,o in ipairs(list) do assert(o.here,'only this zone at first') end
- assert(N.routePreview.why.text:find('Looking at other zones',1,true))
- local here=#list; N.routeSelected=2; local chosen=list[2]
- eq(#pending,1); pending[1]()
- assert(#N.routeOptions>here,'other zones added')
- eq(N.routeOptions[N.routeSelected],chosen)
- local recommended=0; for _,o in ipairs(N.routeOptions) do if o.recommended then recommended=recommended+1 end end; eq(recommended,1)
- C_Timer=oldTimer; N.routePreview:Hide(); N.routeOptions=nil
- s.kind,s.target,s.routeSelectionMode=saved[1],saved[2],saved[3]
+test('0.18.1 Zone Current: only this zone is offered, even when others score better',function()
+ local s=N.db.settings; local saved={s.kind,s.target,s.routeSelectionMode,s.routeZone}
+ local oldTimer,zoneNodes=C_Timer,N.ZoneNodes; local pending={}
+ s.kind,s.target,s.routeZone='herb','',nil
+ for _,mode in ipairs({'herb','skillup','gold'}) do
+  s.routeSelectionMode=mode
+  C_Timer={After=function(_,fn) pending[#pending+1]=fn end,NewTicker=function() end}
+  local list=N:OpenRoutePlanner()
+  while #pending>0 do table.remove(pending,1)() end -- anything added later counts too
+  if mode=='herb' then assert(list) end
+  for _,o in ipairs(N.routeOptions or {}) do eq(o.map,1411); eq(o.here,true) end
+  if N.routePreview then N.routePreview:Hide() end; N.routeOptions=nil
+ end
+ -- Nothing here: says so and points at the Zone button, instead of opening on another zone.
+ s.routeSelectionMode='herb'
+ N.ZoneNodes=function(self,map,...) if map==1411 then return {} end return zoneNodes(self,map,...) end
+ local list,err=N:RouteOptions(); N.ZoneNodes=zoneNodes
+ eq(list,nil); assert(err:find('Zone button',1,true),err)
+ C_Timer=oldTimer
+ s.kind,s.target,s.routeSelectionMode,s.routeZone=saved[1],saved[2],saved[3],saved[4]
 end)
 
 test('Zone button: build routes in a picked zone, or switch back to the current zone',function()
@@ -176,7 +181,7 @@ test('Zone button: build routes in a picked zone, or switch back to the current 
  local r=assert(N:GenerateRoute()); eq(r.map,other); N:StopRoute()
  -- Back to current.
  captured.fn(0); eq(s.routeZone,nil); N:Render(); eq(N.ui.zones.text,'Zone: Current')
- local back=assert(N:RouteOptions(false)); eq(back[1].map,1411); eq(back[1].here,true)
+ local back=assert(N:RouteOptions()); eq(back[1].map,1411); eq(back[1].here,true)
  N.Choice=choice
  s.kind,s.target,s.routeSelectionMode,s.routeZone=saved[1],saved[2],saved[3],saved[4]
 end)

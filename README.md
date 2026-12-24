@@ -31,6 +31,9 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
+## What changed in 0.18.1
+- Start route only offers loops in the zone you're set to. With *Zone: Current* it used to add the best loops from up to two other zones, and could even recommend one of those first. To gather elsewhere, click a zone under *Best zones* or use the Zone button.
+
 ## What changed in 0.18.0
 - TradeSkillMaster prices: with TSM and its desktop app installed, Nexus asks TSM for a price when your own scans have none or it's over 3 days old. Read live through TSM's addon API; nothing of TSM's is stored in Nexus. TSM doesn't say how old its prices are, so they show as "age unknown". Settings > *Use TSM prices when mine are missing or old* turns it off.
 - Profit page: hover a recipe for TSM's usual price and how many sell a day. Recipes that sell less than one a day are marked *rarely sells*; ones listed at over twice their usual price are marked *priced high*.
@@ -286,7 +289,7 @@ Gathering routes, profession leveling and your items across both accounts, for W
 - **Profession cooldowns on every character** (Mooncloth, transmutes, Salt Shaker, and any recipe cooldown seen in a profession window): synced with the other account, on the Characters page, announced at login when ready. `/vmn cd` lists them.
 
 ## What changed in 0.9.0
-- **Route options with a preview.** Gather > Start route builds several loops (Quick, Balanced, Long, Stay on land when the zone has water to cross, plus the best loops in two other zones) and shows each on the zone's map. With OpenMap installed (English client) the preview uses OpenMap's terrain art; otherwise the game's zone map. Pick one and press Start this route. `/vmn route now` still starts the balanced loop straight away.
+- **Route options with a preview.** Gather > Start route builds several loops (Quick, Balanced, Long, Stay on land when the zone has water to cross) and shows each on the zone's map. With OpenMap installed (English client) the preview uses OpenMap's terrain art; otherwise the game's zone map. Pick one and press Start this route. `/vmn route now` still starts the balanced loop straight away.
 - **Learns from your picks.** Every pick and every lap on it (nodes picked, minutes) is logged per zone and kind of route. Options are ranked by expected nodes per hour, pulled toward what you really got; the top one is marked Recommended and says why. `/vmn routelog` shows the history.
 - **Land outlines from OpenMap** (MIT, baked into Data/ZoneLand.lua by tools/bake_openmap.py) keep "Stay on land" loops from cutting across sea or out of the zone. They are zone outlines, not rivers or cliffs.
 

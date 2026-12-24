@@ -11,7 +11,7 @@ test('0.17.1 Routes: no stops in starting areas, Quick fills half its time, no s
  N.RouteZone=function() return 1411,true,nil,.52,.43 end
  eq("Valley of Trials",N:StarterArea(1411,.44,.64)); eq(nil,N:StarterArea(1411,.52,.43))
  N.terrainGraph=nil
- local list=assert(N:RouteOptions(true))
+ local list=assert(N:RouteOptions())
  local quick
  for _,o in ipairs(list) do
   assert(not N.starterZones[o.map] or o.map==1411,'starter zone suggested: '..o.map)
