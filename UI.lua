@@ -654,13 +654,15 @@ function N:RenderProfessions(u)
    -- that rarely sells (or is listed far over its usual price) is easy to spot.
    local tsm=r.output and self:TSMSales(r.output)
    local slow=tsm and tsm.perDay and tsm.perDay<1
+   -- 0.18.2: the sale price was seen over a day ago (or its age is unknown).
+   local old=e.sale and (not e.sale.at or self:Now()-e.sale.at>self.db.settings.maxAge)
    local high=tsm and tsm.usual and e.sale and e.sale.unit>tsm.usual*2
-   rows[#rows+1]=colorRow({text=r.name..(r.learned and '' or '  (not learned)')..'   '..(profit and ((profit>=0 and '+' or '')..self:Money(profit)) or 'price unknown')..(slow and '  (rarely sells)' or '')..(high and '  (priced high)' or ''),
+   rows[#rows+1]=colorRow({text=r.name..(r.learned and '' or '  (not learned)')..'   '..(profit and ((profit>=0 and '+' or '')..self:Money(profit)) or 'price unknown')..(slow and '  (rarely sells)' or '')..(high and '  (priced high)' or '')..(old and '  (old price)' or ''),
     icon=r.icon,item=r.output,tip=function(tt)
      tt:AddLine(' ')
      for _,g in ipairs(e.rows) do tt:AddLine(g.need..' x '..self:ItemName(g.id)..(g.price and g.price.vendor and '  (vendor)' or '')..(g.missing>0 and ('  (missing '..g.missing..')') or '  (have)'),g.missing>0 and 1 or .6,g.missing>0 and .5 or .9,.4) end
      tt:AddLine('Materials: '..self:Money(e.cost),1,.82,0)
-     if e.sale then tt:AddLine('Sells for: '..self:Money(e.sale.unit)..' each'..(e.sale.tsm and ' (TSM, age unknown)' or ''),1,.82,0) end
+     if e.sale then tt:AddLine('Sells for: '..self:Money(e.sale.unit)..' each'..(e.sale.tsm and ' (TSM, age unknown)' or e.sale.at and (e.sale.source=='Manual' and ' (your price, set ' or ' (lowest on the AH, seen ')..self:Ago(e.sale.at)..')' or ''),1,.82,0) end
      if tsm and tsm.usual then tt:AddLine('Usual price: '..self:Money(tsm.usual)..' (TSM)',.7,.85,1) end
      if tsm and tsm.perDay then tt:AddLine(string.format('Sells about %s a day (TSM region average)',tsm.perDay<10 and string.format('%.1f',tsm.perDay) or string.format('%d',tsm.perDay)),.7,.85,1) end
      if profit then tt:AddLine('Profit: '..self:Money(profit),profit>=0 and .3 or 1,profit>=0 and .9 or .35,.3) end

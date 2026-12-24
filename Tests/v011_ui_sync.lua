@@ -155,7 +155,7 @@ test('0.13.17 prices come from Market itself (bank-synced prices included)',func
  local old=VoidMarkMarket; local now=time()
  VoidMarkMarket={db={},PriceObservation=function(_,id) if id==3575 then return {floor=278,fair=290,at=now-60,source='Synced account',confidence=80} end end}
  N.prices[3575]=nil
- local p=N:Price(3575); assert(p,'no price'); eq(p.unit,290); eq(p.source,'VoidMark Market (synced)')
+ local p=N:Price(3575); assert(p,'no price'); eq(p.unit,278); eq(p.source,'VoidMark Market (synced)')
  VoidMarkMarket=old; N.prices[3575]=nil
 end)
 

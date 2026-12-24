@@ -294,4 +294,6 @@ PASS 0.17.1 Routes: no stops in starting areas, Quick fills half its time, no st
 PASS 0.18.0 TSM: fills missing and 3+ day old prices only; own prices, the setting and errors are respected
 PASS 0.18.0 Profit page: usual price, daily sales, slow and overpriced marks; unchanged without TSM
 PASS 0.18.0 Disenchant: green weapons 21-30 give Greater Magic Essence; armor and 31+ unchanged
-PASS: 296 tests; Lua 5.1 / standard interpreter
+PASS 0.18.2 Prices: the lowest AH price, not the history-blended fair price
+PASS 0.18.2 Profit page: says when the sale price was seen and marks old ones
+PASS: 298 tests; Lua 5.1 / standard interpreter

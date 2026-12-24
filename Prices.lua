@@ -83,7 +83,10 @@ function N:PriceFromSources(id)
  if settings.market and type(api)=='table' and api.db and type(api.PriceObservation)=='function' then
   local o=self:Call(api.PriceObservation,api,id)
   if type(o)=='table' then
-   local p=record(o.fair or o.floor,o.at,o.source=='Synced account' and 'VoidMark Market (synced)' or 'VoidMark Market',o.confidence)
+   -- 0.18.2: the lowest price up at the last look, like the AH and Market's own
+   -- tooltip. o.fair is blended with up to 30 days of history: after a price drop
+   -- it can stay far above what's really listed.
+   local p=record(self:Finite(o.floor,1,1e12) and o.floor or o.fair,o.at,o.source=='Synced account' and 'VoidMark Market (synced)' or 'VoidMark Market',o.confidence)
    if p then
     self.prices[id]=cache or {}; self.prices[id].cached={unit=p.unit,at=p.at}
     if o.unverified then p.stale=true; p.untrusted=true end
@@ -98,7 +101,7 @@ function N:PriceFromSources(id)
   local economy=type(economies)=='table' and (economies[(tostring(self.economy):gsub('%s',''))] or economies[self.economy])
   local m=type(economy)=='table' and type(economy.market)=='table' and (economy.market[id] or economy.market[tostring(id)])
   if type(m)=='table' and (not m.itemSuffix or m.itemSuffix==0) and type(m.latest)=='table' then
-   local p=record(m.fairValue or m.latest.median,m.lastSeen or m.latest.at,'VoidMark Market',m.confidenceScore)
+   local p=record(self:Finite(m.latest.floor,1,1e12) and m.latest.floor or m.fairValue or m.latest.median,m.lastSeen or m.latest.at,'VoidMark Market',m.confidenceScore)
    if p then
     self.prices[id]=cache or {}; self.prices[id].cached={unit=p.unit,at=p.at}
     -- Market's own read-only status (1.23+): stale snapshots, untrusted caches and

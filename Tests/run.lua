@@ -1155,6 +1155,7 @@ assert(loadfile(root..'/Tests/v01613_skillup_zones.lua'))(N,test,eq)
 assert(loadfile(root..'/Tests/v017_walkable.lua'))(N,test,eq,flush,timers)
 assert(loadfile(root..'/Tests/v0171_starter_routes.lua'))(N,test,eq)
 assert(loadfile(root..'/Tests/v0180_tsm.lua'))(N,test,eq)
+assert(loadfile(root..'/Tests/v0182_lowest_price.lua'))(N,test,eq)
 if arg and arg[1]=='TERRAIN' then N.simTerrain=assert(loadfile(root..'/Tests/sim_terrain.lua'))(N); for _,r in ipairs(N.simTerrain) do print(r.line) end end
 if arg and arg[1]=='SIM' then for _,r in ipairs(assert(loadfile(root..'/Tests/sim_skillup_zones.lua'))(N)) do print(r.line) end end
 local summary='PASS: '..count..' tests; '.._VERSION..' / '..tostring(jit and jit.version or 'standard interpreter')

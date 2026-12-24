@@ -31,6 +31,10 @@ Gathering routes, profession leveling and your items across both accounts, for W
 
 **Settings.** A short list of checkboxes, the route lap length, and the window size.
 
+## What changed in 0.18.2
+- Prices are now the lowest one on the AH at the last scan or search, the same as Market's tooltip. Nexus was using Market's "fair" price, which mixes in up to 30 days of history, so an item that dropped to 5g could still show near 10g. Affects the Profit page, gold routes, leveling costs, gathering value and `/vmn de`.
+- Profit page: the tooltip says when the sale price was seen, and recipes whose sale price is over a day old (or of unknown age) are marked *old price*.
+
 ## What changed in 0.18.1
 - Start route only offers loops in the zone you're set to. With *Zone: Current* it used to add the best loops from up to two other zones, and could even recommend one of those first. To gather elsewhere, click a zone under *Best zones* or use the Zone button.
 
